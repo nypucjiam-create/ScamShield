@@ -1,0 +1,30 @@
+# Curated brand registry used for impersonation detection.
+# IMPORTANT: compiled from public knowledge; every official domain MUST be verified with the
+# organisation before production use. ScamShield KZ has no affiliation with these brands.
+verified: false
+brands:
+  - {id: kaspi, name: Kaspi.kz, category: bank, official: [kaspi.kz], tokens: [kaspi, каспи]}
+  - {id: halyk, name: Halyk Bank, category: bank, official: [halykbank.kz, homebank.kz, halyk.kz], tokens: [halyk, halykbank, homebank, халык]}
+  - {id: egov, name: eGov.kz, category: government, official: [egov.kz, gov.kz], tokens: [egov, егов, elicense]}
+  - {id: kazpost, name: Kazpost, category: delivery, official: [post.kz], tokens: [kazpost, qazpost, kazpochta, казпочта, казпошта]}
+  - {id: jusan, name: Jusan Bank, category: bank, official: [jusan.kz], tokens: [jusan, жусан]}
+  - {id: freedom, name: Freedom Bank / Freedom Finance, category: bank, official: [bankffin.kz, ffin.kz, freedom.kz], tokens: [freedombank, ffin, bankffin]}
+  - {id: bcc, name: Bank CenterCredit, category: bank, official: [bcc.kz], tokens: [bcc, bccbank, centercredit]}
+  - {id: forte, name: ForteBank, category: bank, official: [forte.kz], tokens: [forte, fortebank]}
+  - {id: bereke, name: Bereke Bank, category: bank, official: [berekebank.kz], tokens: [bereke, berekebank]}
+  - {id: homecredit, name: Home Credit Bank, category: bank, official: [homecredit.kz], tokens: [homecredit]}
+  - {id: kcell, name: Kcell, category: telecom, official: [kcell.kz, activ.kz], tokens: [kcell]}
+  - {id: beeline, name: Beeline Kazakhstan, category: telecom, official: [beeline.kz], tokens: [beeline, билайн]}
+  - {id: tele2, name: Tele2 / Altel, category: telecom, official: [tele2.kz, altel.kz], tokens: [tele2, altel]}
+  - {id: kazakhtelecom, name: Kazakhtelecom, category: telecom, official: [telecom.kz], tokens: [kazakhtelecom, казахтелеком]}
+  - {id: olx, name: OLX.kz, category: marketplace, official: [olx.kz], tokens: [olx]}
+  - {id: krisha, name: Krisha.kz, category: marketplace, official: [krisha.kz], tokens: [krisha]}
+  - {id: kolesa, name: Kolesa.kz, category: marketplace, official: [kolesa.kz], tokens: [kolesa]}
+  - {id: airastana, name: Air Astana, category: travel, official: [airastana.com], tokens: [airastana]}
+  - {id: google, name: Google, category: global, official: [google.com, google.kz, gmail.com, youtube.com], tokens: [google, gmail]}
+  - {id: apple, name: Apple, category: global, official: [apple.com, icloud.com], tokens: [apple, icloud, appleid]}
+  - {id: telegram, name: Telegram, category: global, official: [telegram.org, t.me], tokens: [telegram]}
+  - {id: whatsapp, name: WhatsApp, category: global, official: [whatsapp.com, wa.me], tokens: [whatsapp]}
+  - {id: meta, name: Meta (Instagram / Facebook), category: global, official: [instagram.com, facebook.com], tokens: [instagram, facebook]}
+  - {id: microsoft, name: Microsoft, category: global, official: [microsoft.com, live.com, office.com, outlook.com], tokens: [microsoft, outlook, office365]}
+  - {id: paypal, name: PayPal, category: global, official: [paypal.com], tokens: [paypal]}

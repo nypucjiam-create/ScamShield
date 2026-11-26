@@ -1,0 +1,270 @@
+# ScamShield KZ knowledge base (curated, deterministic). Used by the assistant in KB mode and as LLM grounding.
+# NOTE: Kazakh (kk) texts require review by a native speaker before production (see docs/i18n-review.md).
+# NOTE: only generic, widely-known safety guidance. Official contacts: police 102; banks - ONLY the number printed
+# on your card or inside the bank's official app. Verify every contact before production use.
+articles:
+  - id: otp_codes
+    keywords: [code, sms, otp, код, смс, пароль, кодты, растау]
+    en:
+      title: Never share SMS / one-time codes
+      body: >-
+        Banks, eGov and delivery services never ask you to read out or forward a one-time code. Anyone who asks
+        for an SMS code, push confirmation or card CVV is trying to take over your account or approve a payment.
+        End the call, do not forward the code, and contact your bank using the number on your card or the official app.
+    ru:
+      title: Никогда не сообщайте коды из SMS
+      body: >-
+        Банки, eGov и службы доставки никогда не просят продиктовать или переслать одноразовый код. Тот, кто просит
+        код из SMS, подтверждение в приложении или CVV карты, пытается захватить ваш аккаунт или подтвердить платёж.
+        Прервите разговор, не пересылайте код и свяжитесь с банком по номеру на карте или через официальное приложение.
+    kk:
+      title: SMS кодтарын ешкімге айтпаңыз
+      body: >-
+        Банктер, eGov және жеткізу қызметтері бір реттік кодты айтуды немесе жіберуді ешқашан сұрамайды. SMS кодын,
+        қосымшадағы растауды немесе карта CVV кодын сұраған адам аккаунтыңызды басып алуға немесе төлемді растауға
+        тырысады. Қоңырауды аяқтаңыз, кодты жібермеңіз және банкке картадағы нөмір немесе ресми қосымша арқылы хабарласыңыз.
+
+  - id: safe_account
+    keywords: [safe account, безопасный счёт, безопасный счет, перевести, служба безопасности, қауіпсіз шот]
+    en:
+      title: '"Safe account" transfers are always a scam'
+      body: >-
+        Fraudsters pose as bank security, police or the National Bank and claim your money is at risk and must be moved
+        to a "safe" or "reserve" account. No real institution asks you to transfer money to protect it. Hang up and call
+        your bank yourself.
+    ru:
+      title: Перевод на «безопасный счёт» — всегда мошенничество
+      body: >-
+        Мошенники представляются службой безопасности банка, полицией или Нацбанком и говорят, что деньги под угрозой
+        и их нужно перевести на «безопасный» или «резервный» счёт. Ни одна настоящая организация не просит переводить
+        деньги ради их защиты. Положите трубку и сами позвоните в банк.
+    kk:
+      title: «Қауіпсіз шотқа» аудару — әрқашан алаяқтық
+      body: >-
+        Алаяқтар банктің қауіпсіздік қызметі, полиция немесе Ұлттық банк атынан хабарласып, ақшаңыз қауіпте екенін және
+        оны «қауіпсіз» немесе «резервтік» шотқа аудару керек екенін айтады. Ешбір нақты ұйым ақшаны қорғау үшін аударуды
+        сұрамайды. Телефонды қойып, банкке өзіңіз қоңырау шалыңыз.
+
+  - id: fake_bank_call
+    keywords: [call, bank, звонок, банк, кредит, оформлен кредит, қоңырау, несие]
+    en:
+      title: Calls "from the bank" about a suspicious loan or transaction
+      body: >-
+        A caller says someone is taking a loan in your name or a suspicious payment is pending and asks you to act
+        now. Caller ID can be faked. Do not confirm anything, do not install apps they suggest (remote access apps let
+        them control your phone), and call the bank back via the official number.
+    ru:
+      title: Звонки «из банка» о подозрительном кредите или операции
+      body: >-
+        Звонящий сообщает, что на вас оформляют кредит или проходит подозрительный платёж, и требует действовать срочно.
+        Номер на экране можно подделать. Ничего не подтверждайте, не устанавливайте предложенные приложения (программы
+        удалённого доступа дают контроль над телефоном) и перезвоните в банк по официальному номеру.
+    kk:
+      title: Күдікті несие немесе операция туралы «банктен» қоңыраулар
+      body: >-
+        Қоңырау шалушы сіздің атыңызға несие рәсімделіп жатқанын немесе күдікті төлем өтіп жатқанын айтып, тез әрекет
+        етуді талап етеді. Экрандағы нөмірді жасандылауға болады. Ештеңені растамаңыз, ұсынылған қосымшаларды
+        орнатпаңыз және банкке ресми нөмір арқылы қайта қоңырау шалыңыз.
+
+  - id: gov_impersonation
+    keywords: [egov, штраф, налог, fine, tax, пособие, выплата, айыппұл, салық, жәрдемақы]
+    en:
+      title: Fake eGov, tax, fine or benefit messages
+      body: >-
+        Messages about unpaid fines, tax debts or "state payouts" with a link are a common phishing method. Check
+        government services only by typing the official address yourself or via the official app. Never enter card
+        details on a page opened from an SMS or messenger link.
+    ru:
+      title: Поддельные сообщения от eGov, о налогах, штрафах и выплатах
+      body: >-
+        Сообщения о неоплаченных штрафах, налоговых долгах или «государственных выплатах» со ссылкой — частый способ
+        фишинга. Проверяйте госуслуги, только вводя официальный адрес вручную или через официальное приложение. Никогда
+        не вводите данные карты на странице, открытой по ссылке из SMS или мессенджера.
+    kk:
+      title: eGov, салық, айыппұл немесе төлем туралы жалған хабарламалар
+      body: >-
+        Төленбеген айыппұлдар, салық қарызы немесе «мемлекеттік төлемдер» туралы сілтемесі бар хабарламалар — фишингтің
+        жиі тәсілі. Мемлекеттік қызметтерді тек ресми мекенжайды өзіңіз теру немесе ресми қосымша арқылы тексеріңіз.
+        SMS не мессенджер сілтемесінен ашылған бетке карта деректерін ешқашан енгізбеңіз.
+
+  - id: delivery_fee
+    keywords: [delivery, parcel, посылка, доставка, kazpost, казпочта, сәлемдеме, жеткізу]
+    en:
+      title: '"Pay a small fee to receive your parcel"'
+      body: >-
+        Fake delivery notices ask for a small customs or redelivery fee via a link. The real goal is your card data.
+        Check the tracking number on the carrier's official website or app, typed in by you.
+    ru:
+      title: «Оплатите небольшой сбор, чтобы получить посылку»
+      body: >-
+        Поддельные уведомления о доставке просят оплатить небольшую пошлину или повторную доставку по ссылке. Настоящая
+        цель — данные вашей карты. Проверяйте трек-номер на официальном сайте или в приложении перевозчика, введя адрес
+        самостоятельно.
+    kk:
+      title: «Сәлемдемені алу үшін шағын алымды төлеңіз»
+      body: >-
+        Жалған жеткізу хабарламалары сілтеме арқылы шағын баж немесе қайта жеткізу ақысын төлеуді сұрайды. Нақты мақсат —
+        карта деректеріңіз. Трек-нөмірді тасымалдаушының ресми сайтында немесе қосымшасында тексеріңіз.
+
+  - id: marketplace_prepayment
+    keywords: [olx, krisha, kolesa, предоплата, аренда, prepayment, rent, алдын ала төлем, жалға]
+    en:
+      title: Marketplace and rental prepayment scams
+      body: >-
+        Warning signs: a price far below market, a seller who refuses viewing, asks for prepayment or a deposit, or
+        moves the chat to WhatsApp/Telegram and sends a "secure delivery" payment link. Pay only after seeing the item
+        or property and use the platform's own protected payment where available.
+    ru:
+      title: Мошенничество с предоплатой на маркетплейсах и при аренде
+      body: >-
+        Признаки: цена сильно ниже рынка, продавец отказывается от просмотра, требует предоплату или залог, уводит
+        переписку в WhatsApp/Telegram и присылает ссылку на «безопасную сделку». Платите только после осмотра товара или
+        жилья и используйте защищённую оплату самой площадки, если она есть.
+    kk:
+      title: Маркетплейстердегі және жалға алудағы алдын ала төлем алаяқтығы
+      body: >-
+        Белгілері: баға нарықтан әлдеқайда төмен, сатушы көрсетуден бас тартады, алдын ала төлем немесе кепіл сұрайды,
+        хат алмасуды WhatsApp/Telegram-ға ауыстырып, «қауіпсіз мәміле» сілтемесін жібереді. Тек затты немесе үйді
+        көргеннен кейін төлеңіз.
+
+  - id: investment_scam
+    keywords: [investment, crypto, доход, инвестиции, крипта, пирамида, табыс, инвестиция]
+    en:
+      title: Guaranteed-return investments and crypto schemes
+      body: >-
+        "Guaranteed" high daily or monthly returns, pressure to invite friends, celebrity endorsements and requests to
+        pay a fee before withdrawing are classic signs of a pyramid or fake trading platform. Check whether the company
+        is licensed by the financial regulator before investing.
+    ru:
+      title: Инвестиции с «гарантированным доходом» и криптосхемы
+      body: >-
+        «Гарантированный» высокий доход в день или месяц, давление пригласить друзей, «рекомендации» знаменитостей и
+        требование оплатить комиссию перед выводом — классические признаки пирамиды или фальшивой торговой платформы.
+        Перед инвестированием проверьте наличие лицензии финансового регулятора.
+    kk:
+      title: «Кепілді табысы» бар инвестициялар және крипто-схемалар
+      body: >-
+        Күніне немесе айына «кепілді» жоғары табыс, достарды шақыруға қысым, атақты адамдардың «ұсыныстары» және ақшаны
+        шығарар алдында комиссия төлеу талабы — пирамиданың немесе жалған сауда платформасының белгілері. Инвестиция
+        алдында қаржы реттеушісінің лицензиясын тексеріңіз.
+
+  - id: job_scam
+    keywords: [job, work, работа, вакансия, подработка, лайки, жұмыс]
+    en:
+      title: Easy remote jobs that ask you to pay first
+      body: >-
+        Offers to earn money for likes, reviews or "buyouts" that require you to pay for training, a starter task or to
+        "unlock" earnings are scams. A legitimate employer never asks you to pay to work or to receive and forward money.
+    ru:
+      title: «Лёгкая удалённая работа», где сначала нужно заплатить
+      body: >-
+        Предложения заработать на лайках, отзывах или «выкупах», где нужно оплатить обучение, стартовое задание или
+        «разблокировку» заработка, — мошенничество. Честный работодатель не просит платить за работу или принимать и
+        пересылать чужие деньги.
+    kk:
+      title: Алдымен төлеуді талап ететін «оңай қашықтағы жұмыс»
+      body: >-
+        Лайктар, пікірлер немесе «сатып алулар» үшін ақша табуды ұсынып, оқуға, бастапқы тапсырмаға немесе табысты
+        «ашуға» төлем сұрайтын ұсыныстар — алаяқтық. Адал жұмыс беруші жұмыс үшін төлем сұрамайды.
+
+  - id: relative_in_trouble
+    keywords: [mom, son, relative, мама, сын, родственник, авария, беда, анашым, туыс]
+    en:
+      title: '"Mom, I''m in trouble, send money"'
+      body: >-
+        Messages or calls from a "relative" using a new number who urgently needs money (accident, police, broken phone)
+        are often fraud, sometimes with a cloned voice. Call the person back on their known number or ask a question only
+        they can answer before sending anything.
+    ru:
+      title: «Мама, я попал в беду, срочно переведи деньги»
+      body: >-
+        Сообщения или звонки от «родственника» с нового номера, которому срочно нужны деньги (авария, полиция, сломался
+        телефон), часто мошеннические — иногда с поддельным голосом. Перезвоните человеку на известный номер или задайте
+        вопрос, ответ на который знает только он.
+    kk:
+      title: «Анашым, қиындыққа тап болдым, ақша жібер»
+      body: >-
+        Жаңа нөмірден жедел ақша сұраған «туыстың» хабарламалары немесе қоңыраулары (апат, полиция, телефон бұзылды) жиі
+        алаяқтық болып табылады. Ақша жібермес бұрын адамға белгілі нөмірі бойынша қайта қоңырау шалыңыз.
+
+  - id: qr_scam
+    keywords: [qr, qr-код, qr код, сканировать, сканерлеу]
+    en:
+      title: Malicious QR codes
+      body: >-
+        Stickers over real QR codes on parking meters, posters or "payment" QR codes sent in chats can lead to fake
+        payment pages. Before paying, check the domain the QR opens and the recipient name in your banking app.
+        ScamShield decodes QR codes without opening them.
+    ru:
+      title: Вредоносные QR-коды
+      body: >-
+        Наклейки поверх настоящих QR-кодов на паркоматах и афишах или «платёжные» QR в чатах могут вести на поддельные
+        страницы оплаты. Перед оплатой проверьте домен, который открывает код, и имя получателя в банковском приложении.
+        ScamShield расшифровывает QR-коды, не открывая их.
+    kk:
+      title: Зиянды QR-кодтар
+      body: >-
+        Тұрақ автоматтарындағы немесе постерлердегі нақты QR-кодтың үстіне жапсырылған стикерлер немесе чаттағы «төлем»
+        QR-кодтары жалған төлем беттеріне апаруы мүмкін. Төлем алдында код ашатын доменді және банк қосымшасындағы
+        алушының атын тексеріңіз.
+
+  - id: phishing_links
+    keywords: [link, domain, ссылка, сайт, домен, фишинг, сілтеме]
+    en:
+      title: How to check a link before opening it
+      body: >-
+        Look at the registered domain (the part right before .kz/.com), not at the beginning of the link. Look-alike
+        letters (kaspl, ha1yk), extra words (kaspi-bonus), cheap domain endings and link shorteners are warning signs.
+        Typing the official address yourself is safer than tapping a link.
+    ru:
+      title: Как проверить ссылку перед открытием
+      body: >-
+        Смотрите на зарегистрированный домен (часть прямо перед .kz/.com), а не на начало ссылки. Похожие буквы (kaspl,
+        ha1yk), лишние слова (kaspi-bonus), дешёвые доменные зоны и сокращатели ссылок — тревожные признаки. Вводить
+        официальный адрес самостоятельно безопаснее, чем нажимать на ссылку.
+    kk:
+      title: Сілтемені ашпас бұрын қалай тексеру керек
+      body: >-
+        Сілтеменің басына емес, тіркелген доменге (.kz/.com алдындағы бөлік) қараңыз. Ұқсас әріптер (kaspl, ha1yk), артық
+        сөздер (kaspi-bonus), арзан домен аймақтары және сілтеме қысқартқыштары — қауіп белгілері.
+
+  - id: after_fraud
+    keywords: [scammed, stolen, обманули, украли, что делать, полиция, алданып, ұрлады, не істеу]
+    en:
+      title: What to do if you were scammed
+      body: >-
+        1) Call your bank immediately via the number on your card or the official app and block the card / dispute the
+        payment. 2) Change passwords and sign out of other sessions. 3) Report to the police (102) and keep screenshots,
+        numbers and transaction details. 4) Warn relatives - fraudsters may contact them next.
+    ru:
+      title: Что делать, если вас обманули
+      body: >-
+        1) Сразу позвоните в банк по номеру на карте или через официальное приложение, заблокируйте карту и оспорьте
+        платёж. 2) Смените пароли и завершите другие сеансы. 3) Обратитесь в полицию (102), сохраните скриншоты, номера и
+        данные операций. 4) Предупредите близких — мошенники могут обратиться и к ним.
+    kk:
+      title: Алданып қалсаңыз не істеу керек
+      body: >-
+        1) Банкке картадағы нөмір немесе ресми қосымша арқылы бірден қоңырау шалып, картаны бұғаттаңыз. 2) Құпиясөздерді
+        ауыстырыңыз. 3) Полицияға (102) хабарласыңыз, скриншоттарды және операция деректерін сақтаңыз. 4) Жақындарыңызды
+        ескертіңіз.
+
+  - id: email_spoofing
+    keywords: [email, e-mail, письмо, почта, отправитель, хат, пошта, жіберуші]
+    en:
+      title: Spoofed e-mails and fake senders
+      body: >-
+        The display name can say anything. Check the actual sender address and the Reply-To address, be suspicious of
+        urgent payment or password requests, and never open unexpected attachments. Paste the full headers into the Email
+        scanner to see SPF/DKIM/DMARC evidence.
+    ru:
+      title: Поддельные письма и отправители
+      body: >-
+        Отображаемое имя может быть любым. Проверьте реальный адрес отправителя и адрес Reply-To, с подозрением относитесь
+        к срочным просьбам об оплате или пароле и не открывайте неожиданные вложения. Вставьте полные заголовки в
+        проверку e-mail, чтобы увидеть данные SPF/DKIM/DMARC.
+    kk:
+      title: Жалған хаттар мен жіберушілер
+      body: >-
+        Көрсетілетін атау кез келген болуы мүмкін. Нақты жіберуші мекенжайын және Reply-To мекенжайын тексеріңіз, шұғыл
+        төлем немесе құпиясөз сұрауларына күдікпен қараңыз және күтпеген тіркемелерді ашпаңыз.

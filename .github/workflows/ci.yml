@@ -1,0 +1,128 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+env:
+  # Throwaway values for CI only; never real secrets.
+  SECRET_KEY: ci-only-secret-key-not-for-production-0000000000
+  API_KEY_PEPPER: ci-only-pepper
+  WEBHOOK_SECRET_SANDBOX: ci-only-webhook-secret
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: scamshield, POSTGRES_PASSWORD: ci-password, POSTGRES_DB: scamshield_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U scamshield" --health-interval 5s --health-timeout 3s --health-retries 20
+    defaults: { run: { working-directory: backend } }
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://scamshield:ci-password@localhost:5432/scamshield_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: "3.13", enable-cache: true }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-rus tesseract-ocr-kaz
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Migrations up / down / up
+        env: { DATABASE_URL: "postgresql+asyncpg://scamshield:ci-password@localhost:5432/scamshield_test" }
+        run: uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head && uv run alembic downgrade base
+      - run: uv run pytest -q --cov=app --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with: { name: backend-coverage, path: backend/coverage.xml }
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  e2e:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: scamshield, POSTGRES_PASSWORD: ci-password, POSTGRES_DB: scamshield }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U scamshield" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql+asyncpg://scamshield:ci-password@localhost:5432/scamshield
+      REDIS_URL: redis://localhost:6379/0
+      PAYMENTS_PROVIDER: sandbox
+      EMAIL_MODE: outbox
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: "3.13", enable-cache: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Prepare backend
+        working-directory: backend
+        run: uv sync --frozen --no-dev && uv run alembic upgrade head && uv run python -m app.cli seed --no-demo
+      - name: Build frontend
+        working-directory: frontend
+        run: npm ci && npm run build && npx playwright install --with-deps chromium
+      - name: Playwright (starts uvicorn + next start via webServer)
+        working-directory: frontend
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: frontend/playwright-report }
+
+  k6-smoke:
+    needs: [backend]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: scamshield, POSTGRES_PASSWORD: ci-password, POSTGRES_DB: scamshield }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U scamshield" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://scamshield:ci-password@localhost:5432/scamshield
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: "3.13", enable-cache: true }
+      - name: Start backend
+        working-directory: backend
+        run: |
+          uv sync --frozen --no-dev && uv run alembic upgrade head && uv run python -m app.cli seed --no-demo
+          nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../uvicorn.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/api/v1/health/ready && break; sleep 2; done
+      - uses: grafana/setup-k6-action@v1
+      - run: k6 run tests/k6/smoke.js
+
+  docker:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build backend frontend
+      - name: Trivy image scan (report-only until the baseline is triaged)
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: scamshield-backend:latest
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"

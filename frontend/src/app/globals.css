@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ScamShield KZ tokens. Dark ("Night") is the default; light is "Mist". */
+:root,
+[data-theme="dark"] {
+  --bg: #07142b;
+  --surface: #0d1f3d;
+  --surface-2: #122a50;
+  --border: rgb(148 178 220 / 0.16);
+  --border-strong: rgb(148 178 220 / 0.32);
+  --text: #e6eef8;
+  --muted: #9db0cc;
+  --accent: #22d3ee;
+  --accent-ink: #04202a;
+  --accent-soft: rgb(34 211 238 / 0.12);
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.12);
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --risk-low: #16a34a;
+  --risk-moderate: #84cc16;
+  --risk-suspicious: #f59e0b;
+  --risk-high: #ef4444;
+  --risk-critical: #be123c;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f3f6fb;
+  --surface: #ffffff;
+  --surface-2: #e9eff7;
+  --border: #d6e0ec;
+  --border-strong: #b7c6d9;
+  --text: #0a1a33;
+  --muted: #4a5d7a;
+  --accent: #0e7490;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(14 116 144 / 0.1);
+  --danger: #b91c1c;
+  --danger-soft: rgb(185 28 28 / 0.08);
+  --ok: #166534;
+  --warn: #b45309;
+  --risk-low: #15803d;
+  --risk-moderate: #4d7c0f;
+  --risk-suspicious: #b45309;
+  --risk-high: #dc2626;
+  --risk-critical: #9f1239;
+  --shadow: 0 1px 2px rgb(10 26 51 / 0.06), 0 12px 32px -20px rgb(10 26 51 / 0.25);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-risk-low: var(--risk-low);
+  --color-risk-moderate: var(--risk-moderate);
+  --color-risk-suspicious: var(--risk-suspicious);
+  --color-risk-high: var(--risk-high);
+  --color-risk-critical: var(--risk-critical);
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-unbounded), var(--font-onest), ui-sans-serif, sans-serif;
+  --shadow-panel: var(--shadow);
+}
+
+html { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-sans); line-height: 1.55; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+
+/* Verdict scale marker: the one orchestrated motion in the product. */
+@keyframes verdict-in { from { left: 0%; opacity: 0; } }
+.verdict-marker { animation: verdict-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .verdict-marker { animation: none; }
+}
+
+.prose-ss p + p { margin-top: 0.75rem; }
+.prose-ss h2 { font-family: var(--font-display); font-size: 1.05rem; margin-top: 2rem; margin-bottom: 0.5rem; }
+.prose-ss ul { list-style: disc; padding-left: 1.25rem; margin-top: 0.5rem; }
+.prose-ss li + li { margin-top: 0.25rem; }
+
+/* Hero ground: a faint measurement grid that fades out, drawn from the border token. */
+.hero-ground::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 80% at 75% 40%, #000 10%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Browser surfaces themed from the palette. */
+html { scrollbar-color: var(--border-strong) var(--bg); }
+input, textarea { caret-color: var(--accent); }
+a { text-underline-offset: 3px; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+table td, table th, .tabular-nums { font-variant-numeric: tabular-nums; }

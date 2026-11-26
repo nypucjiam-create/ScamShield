@@ -1,0 +1,178 @@
+{
+  "task": "url",
+  "name": "url-phishing-classifier",
+  "version": "1.0.0+497688ca",
+  "algorithm": "LogisticRegression(lexical features)",
+  "features": [
+    "len_url",
+    "len_host",
+    "len_path",
+    "n_dots",
+    "n_hyphens",
+    "n_digits_host",
+    "n_subdomains",
+    "has_ip",
+    "has_at",
+    "is_https",
+    "n_params",
+    "n_pct",
+    "entropy_host",
+    "has_punycode",
+    "n_keywords",
+    "tld_suspicious",
+    "digit_ratio",
+    "path_depth",
+    "has_port",
+    "len_longest_label",
+    "n_special"
+  ],
+  "synthetic_data": true,
+  "dataset_manifest": [
+    {
+      "name": "ScamShield synthetic URLs",
+      "path": "datasets\\synthetic\\urls.csv",
+      "rows": 4800,
+      "sha256": "497688ca4a71b35d4f02b88dc949ba1737b05aa342bbafb06dc0eb460786fdec",
+      "license": "generated (project)",
+      "synthetic": true
+    }
+  ],
+  "split": {
+    "method": "GroupShuffleSplit by generator family",
+    "test_size": 0.3,
+    "seed": 42,
+    "train_rows": 3836,
+    "test_rows": 964,
+    "test_groups": [
+      "b_aviata",
+      "b_chocotravel",
+      "b_enbek",
+      "b_hh",
+      "b_jusan",
+      "b_kino",
+      "b_krisha",
+      "b_post",
+      "b_stat",
+      "b_sulpak",
+      "b_tengrinews",
+      "b_ticketon",
+      "p_short"
+    ]
+  },
+  "model_selection": {
+    "cv": "GroupKFold(4) on train, metric F1",
+    "scores": {
+      "rf": 0.8327,
+      "logreg": 0.8972
+    },
+    "selected": "logreg"
+  },
+  "threshold": 0.5,
+  "threshold_policy": "lowest threshold with FPR <= 5% on grouped out-of-fold train predictions (min 0.5)",
+  "metrics": {
+    "test": {
+      "n": 964,
+      "positives": 179,
+      "threshold": 0.5,
+      "accuracy": 0.9471,
+      "precision": 1.0,
+      "recall": 0.7151,
+      "f1": 0.8339,
+      "brier": 0.0289,
+      "confusion_matrix": {
+        "tn": 785,
+        "fp": 0,
+        "fn": 51,
+        "tp": 128
+      },
+      "false_positive_rate": 0.0,
+      "roc_auc": 0.9964
+    },
+    "reliability": [
+      {
+        "bin": "0.0-0.1",
+        "n": 770,
+        "mean_predicted": 0.01,
+        "observed_rate": 0.006
+      },
+      {
+        "bin": "0.1-0.2",
+        "n": 21,
+        "mean_predicted": 0.154,
+        "observed_rate": 0.524
+      },
+      {
+        "bin": "0.2-0.3",
+        "n": 5,
+        "mean_predicted": 0.218,
+        "observed_rate": 1.0
+      },
+      {
+        "bin": "0.3-0.4",
+        "n": 16,
+        "mean_predicted": 0.352,
+        "observed_rate": 0.5
+      },
+      {
+        "bin": "0.4-0.5",
+        "n": 24,
+        "mean_predicted": 0.457,
+        "observed_rate": 0.917
+      },
+      {
+        "bin": "0.5-0.6",
+        "n": 4,
+        "mean_predicted": 0.565,
+        "observed_rate": 1.0
+      },
+      {
+        "bin": "0.6-0.7",
+        "n": 7,
+        "mean_predicted": 0.649,
+        "observed_rate": 1.0
+      },
+      {
+        "bin": "0.7-0.8",
+        "n": 1,
+        "mean_predicted": 0.739,
+        "observed_rate": 1.0
+      },
+      {
+        "bin": "0.8-0.9",
+        "n": 5,
+        "mean_predicted": 0.853,
+        "observed_rate": 1.0
+      },
+      {
+        "bin": "0.9-1.0",
+        "n": 111,
+        "mean_predicted": 0.991,
+        "observed_rate": 1.0
+      }
+    ]
+  },
+  "feature_importance": {},
+  "errors": {
+    "false_positives": [],
+    "false_negatives": [
+      "https://clck.ru/d4eb86e9bf29",
+      "https://rb.gy/pay?id=47013",
+      "https://cutt.ly/olx/secure/update",
+      "https://bit.ly/bc4a39ddc014",
+      "https://bit.ly/pay?id=28068",
+      "https://clck.ru/olx/secure/update",
+      "https://bit.ly/pay?id=97848",
+      "https://bit.ly/login"
+    ]
+  },
+  "intended_use": "One weighted indicator for non-official domains (weight capped). Never a standalone verdict.",
+  "warning": "Metrics are measured on SYNTHETIC URLs and do NOT represent real-world performance.",
+  "artifact_sha256": "f8672d76c146cfd69a8746898c3e1f35cf7432d7c0cefef5ad104bc63052dd81",
+  "trained_at": "2026-11-25T23:28:04.302906+00:00",
+  "environment": {
+    "python": "3.13.16",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.5",
+    "platform": "Windows-11-10.0.26100-SP0"
+  }
+}

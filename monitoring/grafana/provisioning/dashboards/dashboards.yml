@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: scamshield
+    folder: ScamShield KZ
+    type: file
+    options: { path: /var/lib/grafana/dashboards }

@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-11-26T14:14:55+00:00",
+  "data": "SYNTHETIC",
+  "threshold": 61,
+  "detection": {
+    "tp": 10,
+    "fp": 0,
+    "tn": 8,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "injection_detection_accuracy": "6/6",
+  "output_validator_accuracy": "5/5",
+  "failures": []
+}

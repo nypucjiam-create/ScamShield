@@ -1,0 +1,75 @@
+[project]
+name = "scamshield-backend"
+version = "0.1.0"
+description = "ScamShield KZ — AI-assisted fraud prevention API"
+requires-python = ">=3.12,<3.14"
+license = { text = "MIT" }
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.7",
+  "email-validator>=2.2",
+  "python-multipart>=0.0.18",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "alembic>=1.14",
+  "argon2-cffi>=23.1",
+  "pyjwt>=2.10",
+  "redis>=5.2",
+  "httpx>=0.28",
+  "idna>=3.10",
+  "tldextract>=5.1",
+  "dnspython>=2.7",
+  "dkimpy>=1.1",
+  "pillow>=11.0",
+  "opencv-python-headless>=4.10",
+  "numpy>=2.1",
+  "pandas>=2.2",
+  "scikit-learn>=1.5",
+  "joblib>=1.4",
+  "pytesseract>=0.3.13",
+  "reportlab>=4.2",
+  "pyyaml>=6.0",
+  "prometheus-fastapi-instrumentator>=7.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=6.0",
+  "respx>=0.21",
+  "ruff>=0.8",
+  "qrcode>=8.0",
+  "pypdf>=7.1.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC"]
+# ASYNC109: SafeNet takes explicit per-call timeouts and enforces them with asyncio.wait_for.
+# ASYNC240: only tiny local stat/read calls on our own report/outbox files.
+ignore = ["S101", "B008", "S311", "E501", "B904", "ASYNC109", "ASYNC240"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["network: tests that need real internet access (opt-in)"]
+addopts = "-m 'not network'"
+
+[tool.coverage.run]
+source = ["app"]
+# SQLAlchemy's async layer runs through greenlets; without this, executed lines are under-reported.
+concurrency = ["greenlet", "thread"]

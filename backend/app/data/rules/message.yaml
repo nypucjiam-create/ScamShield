@@ -1,0 +1,127 @@
+# Message rule pack. Patterns are case-insensitive Python regexes matched against normalised text
+# (lowercase, ё→е). Each rule maps to an indicator code. `strength` per hit, capped at 1.0.
+version: 1
+rules:
+  msg_otp_request:
+    strength: 1.0
+    patterns:
+      - '(скажите|сообщите|назовите|продиктуйте|отправьте|пришлите|введите|скиньте)[^.!?\n]{0,40}(код|пароль|смс)'
+      - '(код|пароль)[^.!?\n]{0,30}(из|в) (смс|sms|сообщени)'
+      - '(кодты|кодын|smsкод|sms код)[^.!?\n]{0,30}(айтыңыз|жіберіңіз|хабарлаңыз|айт|жібер)'
+      - '(айтыңыз|жіберіңіз)[^.!?\n]{0,30}(код|sms)'
+      - '(tell|send|share|give|read|forward)[^.!?\n]{0,30}(the |your )?(code|otp|one[- ]time|verification code|password)'
+      - '(code|otp)[^.!?\n]{0,25}(we (sent|texted)|you received|from (the )?sms)'
+  msg_card_data_request:
+    strength: 1.0
+    patterns:
+      - '(cvv|cvc|cvv2|пин[- ]?код|pin[- ]?код|pin code)'
+      - '(номер|данные|реквизиты)[^.!?\n]{0,15}(вашей |своей )?карт'
+      - '(срок действия|три цифры)[^.!?\n]{0,40}(карт|обратн)'
+      - '(карта|картаңыздың)[^.!?\n]{0,20}(нөмірін|деректерін|мерзімін)'
+      - '(card number|card details|expiry date|security code)'
+  msg_personal_id_request:
+    strength: 0.9
+    patterns:
+      - '(иин|иин-|жсн|паспорт|удостоверени|жеке куәлі)[^.!?\n]{0,30}(фото|данные|номер|пришлите|отправьте|жіберіңіз|сообщите)'
+      - '(фото|сфотографируйте)[^.!?\n]{0,25}(удостоверени|паспорт)'
+      - '(send|provide)[^.!?\n]{0,25}(id card|passport|national id|iin)'
+  msg_safe_account:
+    strength: 1.0
+    patterns:
+      - '(безопасн|резервн|защищенн|специальн)[^.!?\n]{0,10}(счет|счёт|ячейк)'
+      - 'қауіпсіз шот'
+      - 'safe (account|wallet)'
+      - '(перевед|переведите|переводите|перевести)[^.!?\n]{0,40}(чтобы сохранить|для сохранности|для защиты)'
+  msg_remote_access_app:
+    strength: 1.0
+    patterns:
+      - '(anydesk|rustdesk|teamviewer|team viewer|quicksupport|quick support|ammyy|supremo|getscreen|aweray)'
+      - '(установите|скачайте|орнатыңыз|install|download)[^.!?\n]{0,40}(приложени|программ|қолданба|app)[^.!?\n]{0,40}(доступ|поддержк|support|access)'
+  msg_bank_impersonation:
+    strength: 0.8
+    patterns:
+      - '(служба безопасности|отдел безопасности|сотрудник|специалист|оператор)[^.!?\n]{0,30}банк'
+      - 'банк(а|е)?[^.!?\n]{0,20}(служба безопасности|финансов(ый|ого) мониторинг)'
+      - '(ваша карта|ваш счет|ваш счёт)[^.!?\n]{0,30}(заблокирован|скомпрометирован|подозрительн)'
+      - '(банктің|банк)[^.!?\n]{0,20}(қауіпсіздік қызметі|қызметкері)'
+      - '(подозрительн(ая|ую|ой) (операци|транзакци)|попытка (списания|входа|оформления кредита))'
+      - '(kaspi|каспи|halyk|халык|jusan|forte|freedom|bcc|homebank)[^.!?\n]{0,40}(служба|безопасност|заблокир|подтверд|оператор)'
+      - "(your )?(bank|card) (account )?(has been|was|is) (blocked|suspended|locked|compromised)"
+      - "(bank'?s? )?security (department|team|service)"
+  msg_gov_impersonation:
+    strength: 0.8
+    patterns:
+      - '(полици|следовател|кнб|прокуратур|суд(а|ом|е)? |налогов|мвд|финмониторинг|агентств)'
+      - '(egov|егов|электронн(ое|ого) правительств|цон|госуслуг)'
+      - '(полиция|тергеуші|прокуратура|сот|салық)'
+      - '(police|investigator|prosecutor|tax (office|authority)|court order|government)'
+  msg_urgency:
+    strength: 0.6
+    patterns:
+      - '(срочно|немедленно|в течение (\w+ )?(часа|минут|24)|сегодня же|последний (день|шанс)|осталось \w+ (час|минут))'
+      - '(шұғыл|дереу|тез арада|бүгін ғана|соңғы мүмкіндік)'
+      - '(urgent|immediately|within (24 hours|\w+ hours|\w+ minutes)|act now|last chance|final notice|expires today)'
+  msg_threat_block:
+    strength: 0.8
+    patterns:
+      - '(будет|будут|будут ли)? ?(заблокирован|арестован|списан|оштрафован|возбуждено уголовн|уголовн(ая|ой) ответственност)'
+      - '(блокировк|арест|штраф|уголовн)'
+      - '(бұғатталады|бұғаттау|айыппұл|қылмыстық жауапкершілік)'
+      - '(will be (blocked|suspended|closed|arrested|fined)|legal action|criminal (case|charges))'
+  msg_prize:
+    strength: 0.8
+    patterns:
+      - '(вы (выиграли|стали победител)|ваш (приз|выигрыш)|розыгрыш|подарок от|получите приз|бесплатн(ый|ую) (iphone|телефон|подарок))'
+      - '(ұтып алдыңыз|жеңімпаз|сыйлық|ұтыс)'
+      - "(you('ve| have)? won|winner|claim your (prize|reward|gift)|congratulations[^.!?\n]{0,30}(won|selected))"
+  msg_advance_payment:
+    strength: 0.8
+    patterns:
+      - '(оплатите|внесите|переведите|оплата)[^.!?\n]{0,40}(комисси|сбор|пошлин|страховк|предоплат|налог на выигрыш|депозит)'
+      - '(предоплат|аванс)'
+      - '(комиссия|алым|алдын ала төлем|депозит)[^.!?\n]{0,30}(төлеңіз|аударыңыз|салыңыз)'
+      - '(pay|transfer|send)[^.!?\n]{0,30}(fee|deposit|tax|insurance|advance)'
+  msg_delivery_fee:
+    strength: 0.9
+    patterns:
+      - '(посылк|отправлени|доставк|казпочт|qazpost|kazpost)[^.!?\n]{0,60}(оплат|доплат|пошлин|адрес|не (может|удалось) быть доставлен)'
+      - '(сәлемдеме|жеткізу|қазпошта)[^.!?\n]{0,60}(төле|ақы|мекенжай)'
+      - '(parcel|package|delivery|shipment)[^.!?\n]{0,60}(fee|pay|customs|could not be delivered|update (your )?address)'
+  msg_investment_lure:
+    strength: 0.9
+    patterns:
+      - '(гарантированн(ый|ая|ую) (доход|прибыль)|доход от \d+|пассивн(ый|ого) доход|без риска|\d+ ?% (в день|в неделю|в месяц))'
+      - '(numtoken ?% (в день|в неделю|в месяц|ежедневно))'
+      - '(кепілдендірілген табыс|күніне numtoken|пассивті табыс|тәуекелсіз)'
+      - '(guaranteed (returns?|profit|income)|risk[- ]free|double your money|numtoken ?% (daily|per day|weekly))'
+      - '(инвестиц|трейдинг|брокер|биржа)[^.!?\n]{0,40}(доход|прибыл|заработ)'
+  msg_job_lure:
+    strength: 0.8
+    patterns:
+      - '(лайк|отзыв|задани)[^.!?\n]{0,40}(за деньги|оплата|заработ|платим)'
+      - '(удаленн(ая|ую) работ|работа на дому|подработк)[^.!?\n]{0,60}(numtoken|без опыта|в день|тенге|₸)'
+      - '(үйден жұмыс|қашықтан жұмыс|тапсырма орындап)'
+      - '(work from home|easy (job|money)|earn \S+ (a|per) day|tasks? for money|like (videos|posts) and earn)'
+  msg_relative_in_trouble:
+    strength: 0.9
+    patterns:
+      - '(мама|папа|сынок|доченька|бабушка|это я)[^.!?\n]{0,60}(попал|беда|авари|срочно нужн|переведи|скинь)'
+      - '(новый номер|сменил номер)[^.!?\n]{0,60}(переведи|скинь|займи|нужны деньги)'
+      - '(анашым|әкешім|балам|бұл менмін)[^.!?\n]{0,60}(аудар|жібер|ақша керек)'
+      - "(mom|dad|it'?s me)[^.!?\n]{0,60}(new number|accident|trouble|send money|need money)"
+  msg_secrecy:
+    strength: 0.9
+    patterns:
+      - '(никому не (говорите|сообщайте|рассказывайте)|не говорите (родным|близким|сотрудникам банка)|это конфиденциальн|тайна следствия)'
+      - '(ешкімге айтпаңыз|құпия сақтаңыз)'
+      - "(don'?t tell anyone|keep (this|it) (secret|confidential)|do not inform)"
+  msg_move_to_messenger:
+    strength: 0.7
+    patterns:
+      - '(напишите|пишите|перейдем|перейдите|добавьте)[^.!?\n]{0,30}(whatsapp|ватсап|вотсап|telegram|телеграм)'
+      - '(whatsapp|telegram)[^.!?\n]{0,20}(жазыңыз|өтіңіз)'
+      - '(text|message|contact|write to) (me|us) (on|via) (whatsapp|telegram)'
+  msg_crypto:
+    strength: 0.7
+    patterns:
+      - '(криптовалют|биткоин|bitcoin|usdt|tether|btc|eth|крипт|binance|кошелек trc20|trc20)'

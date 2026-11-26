@@ -1,0 +1,37 @@
+Title,Type,Milestone,Priority,Status,Estimate (points),Labels
+Project scaffold and Docker Compose,Task,M1,Must,Done,3,infra
+Data model and migrations,Task,M1,Must,Done,5,backend
+Authentication and sessions,Story,M1,Must,Done,8,backend;security
+RBAC and CSRF,Story,M1,Must,Done,5,backend;security
+Design system and i18n KK/RU/EN,Story,M1,Must,Done,8,frontend
+SafeNet SSRF-safe networking,Story,M2,Must,Done,8,backend;security
+URL scanner,Story,M2,Must,Done,8,scanner
+Message scanner and rule packs,Story,M2,Must,Done,8,scanner
+QR scanner,Story,M2,Must,Done,3,scanner
+Risk engine and indicator catalog,Story,M2,Must,Done,8,backend
+Synthetic dataset and ML models,Story,M2,Must,Done,8,ml
+History and CSV export,Story,M2,Must,Done,5,frontend;backend
+Quotas and sandbox checkout,Story,M2,Must,Done,8,billing
+Website scanner,Story,M3,Should,Done,5,scanner
+Email scanner (SPF/DMARC/DKIM evidence),Story,M3,Should,Done,8,scanner
+Ad scanner with OCR,Story,M3,Should,Done,5,scanner
+LLM guardrails and assistant,Story,M3,Should,Done,8,ai
+PDF reports with Kazakh glyphs,Story,M3,Should,Done,3,backend
+Dashboard and notifications,Story,M3,Should,Done,5,frontend
+Plan changes and billing history,Story,M4,Must,Done,5,billing
+Organizations invitations roles,Story,M4,Must,Done,8,business
+API keys and bulk scans,Story,M4,Must,Done,5,business
+Admin panel and audit log,Story,M4,Must,Done,8,admin
+Playwright e2e and axe,Task,M5,Must,Done,5,qa
+k6 smoke and load,Task,M5,Should,Done,2,qa
+CI and security workflows,Task,M5,Must,Done,3,infra
+Monitoring and Nginx,Task,M5,Should,Done,3,infra
+AI guardrail eval set,Task,M5,Should,Done,3,ai;qa
+Raise backend coverage to 80%,Task,M5,Should,In progress,5,qa
+Run CI on GitHub,Task,M5,Must,To do,2,infra
+Native Kazakh review,Task,Post-MVP,Must,To do,3,i18n
+Legal review of privacy and terms,Task,Post-MVP,Must,To do,3,legal
+Real payment provider integration,Story,Post-MVP,Could,To do,13,billing
+Nonce-based CSP,Task,Post-MVP,Should,To do,3,security
+Postgres row-level security,Task,Post-MVP,Could,To do,5,security
+Licensed real-world training data,Story,Post-MVP,Should,To do,8,ml

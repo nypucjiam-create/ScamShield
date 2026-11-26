@@ -1,0 +1,5 @@
+shorteners: [bit.ly, tinyurl.com, t.co, goo.gl, cutt.ly, is.gd, ow.ly, rebrand.ly, shorturl.at, rb.gy, clck.ru, u.to, vk.cc, tiny.cc, bit.do, s.id, t.ly, qps.ru, inlnk.ru, buff.ly, surl.li, linktr.ee]
+# Zones disproportionately abused in phishing reports (weak signal, never decisive on its own).
+suspicious_tlds: [top, xyz, icu, click, link, live, online, site, website, shop, store, buzz, rest, cfd, sbs, cyou, monster, quest, support, help, cc, tk, ml, ga, cf, gq, pw, ws, zip, mov, lol, bond, autos, beauty, boats, mom, work, fit, today, win, bid, loan, men, party, review, top, vip, asia, pro]
+url_keywords: [login, log-in, signin, sign-in, verify, verification, secure, security, account, update, confirm, unlock, bonus, prize, gift, free, payment, pay, wallet, refund, compensation, delivery, parcel, invoice, tracking, oplata, vozvrat, viplata, kompensaciya, podarok, akciya, вход, оплата, бонус, подарок, выплата, компенсация, төлем, сыйлық]
+remote_access_apps: [anydesk, rustdesk, teamviewer, "team viewer", "quick support", quicksupport, "ammyy", "supremo", "getscreen", "aweray"]

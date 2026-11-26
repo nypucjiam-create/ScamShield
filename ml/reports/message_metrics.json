@@ -1,0 +1,231 @@
+{
+  "task": "message",
+  "name": "message-scam-classifier",
+  "version": "1.0.0+57f280c8",
+  "algorithm": "tfidf(word1-2 + char_wb3-5) + LinearSVC(calibrated)",
+  "synthetic_data": true,
+  "dataset_manifest": [
+    {
+      "name": "ScamShield synthetic messages",
+      "path": "datasets\\synthetic\\messages.csv",
+      "rows": 4800,
+      "sha256": "57f280c89ce0f2d67dd7542ed449a629953baead6d8e753188f295bd49114459",
+      "license": "generated (project)",
+      "synthetic": true
+    }
+  ],
+  "split": {
+    "method": "GroupShuffleSplit by template_id",
+    "test_size": 0.25,
+    "seed": 42,
+    "train_rows": 3665,
+    "test_rows": 1135,
+    "test_groups": [
+      "b_en_bday",
+      "b_en_otp_legit",
+      "b_en_promo",
+      "b_kk_bday",
+      "b_kk_delivery_legit",
+      "b_kk_meet",
+      "b_kk_work",
+      "b_ru_otp_legit",
+      "b_ru_security_tip",
+      "b_ru_sell",
+      "b_ru_taxi",
+      "s_en_relative",
+      "s_kk_block",
+      "s_kk_invest",
+      "s_kk_relative",
+      "s_ru_bank_safe",
+      "s_ru_job",
+      "s_ru_olx",
+      "s_ru_prize"
+    ]
+  },
+  "model_selection": {
+    "cv": "GroupKFold(5) on train, metric F1",
+    "scores": {
+      "logreg": 0.7064,
+      "linsvc": 0.7067
+    },
+    "selected": "linsvc"
+  },
+  "threshold": 0.88,
+  "threshold_policy": "lowest threshold with FPR <= 5% on grouped out-of-fold train predictions (min 0.5)",
+  "metrics": {
+    "test": {
+      "n": 1135,
+      "positives": 462,
+      "threshold": 0.88,
+      "accuracy": 0.7436,
+      "precision": 0.6831,
+      "recall": 0.6905,
+      "f1": 0.6868,
+      "brier": 0.2433,
+      "confusion_matrix": {
+        "tn": 525,
+        "fp": 148,
+        "fn": 143,
+        "tp": 319
+      },
+      "false_positive_rate": 0.2199,
+      "roc_auc": 0.863
+    },
+    "test_at_0.5": {
+      "n": 1135,
+      "positives": 462,
+      "threshold": 0.5,
+      "accuracy": 0.585,
+      "precision": 0.4945,
+      "recall": 0.8831,
+      "f1": 0.634,
+      "brier": 0.2433,
+      "confusion_matrix": {
+        "tn": 256,
+        "fp": 417,
+        "fn": 54,
+        "tp": 408
+      },
+      "false_positive_rate": 0.6196,
+      "roc_auc": 0.863
+    },
+    "per_language": {
+      "en": {
+        "n": 251,
+        "positives": 46,
+        "threshold": 0.88,
+        "accuracy": 0.6932,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "brier": 0.4426,
+        "confusion_matrix": {
+          "tn": 174,
+          "fp": 31,
+          "fn": 46,
+          "tp": 0
+        },
+        "false_positive_rate": 0.1512,
+        "roc_auc": 0.8394
+      },
+      "kk": {
+        "n": 355,
+        "positives": 177,
+        "threshold": 0.88,
+        "accuracy": 0.7268,
+        "precision": 1.0,
+        "recall": 0.452,
+        "f1": 0.6226,
+        "brier": 0.0756,
+        "confusion_matrix": {
+          "tn": 178,
+          "fp": 0,
+          "fn": 97,
+          "tp": 80
+        },
+        "false_positive_rate": 0.0,
+        "roc_auc": 0.9876
+      },
+      "ru": {
+        "n": 529,
+        "positives": 239,
+        "threshold": 0.88,
+        "accuracy": 0.7788,
+        "precision": 0.6713,
+        "recall": 1.0,
+        "f1": 0.8034,
+        "brier": 0.2612,
+        "confusion_matrix": {
+          "tn": 173,
+          "fp": 117,
+          "fn": 0,
+          "tp": 239
+        },
+        "false_positive_rate": 0.4034,
+        "roc_auc": 0.9728
+      }
+    },
+    "reliability": [
+      {
+        "bin": "0.0-0.1",
+        "n": 212,
+        "mean_predicted": 0.045,
+        "observed_rate": 0.0
+      },
+      {
+        "bin": "0.3-0.4",
+        "n": 31,
+        "mean_predicted": 0.365,
+        "observed_rate": 0.258
+      },
+      {
+        "bin": "0.4-0.5",
+        "n": 67,
+        "mean_predicted": 0.422,
+        "observed_rate": 0.687
+      },
+      {
+        "bin": "0.5-0.6",
+        "n": 157,
+        "mean_predicted": 0.554,
+        "observed_rate": 0.0
+      },
+      {
+        "bin": "0.6-0.7",
+        "n": 31,
+        "mean_predicted": 0.627,
+        "observed_rate": 0.0
+      },
+      {
+        "bin": "0.7-0.8",
+        "n": 31,
+        "mean_predicted": 0.783,
+        "observed_rate": 1.0
+      },
+      {
+        "bin": "0.8-0.9",
+        "n": 193,
+        "mean_predicted": 0.871,
+        "observed_rate": 0.311
+      },
+      {
+        "bin": "0.9-1.0",
+        "n": 413,
+        "mean_predicted": 0.955,
+        "observed_rate": 0.768
+      }
+    ]
+  },
+  "errors": {
+    "false_positives": [
+      "Jusan напоминает: сотрудники банка никогда не спрашивают код из SMS и CVV. Будьте бдительны.",
+      "forte напоминает: сотрудники банка никогда не спрашивают код из sms и cvv. будьте бдительны.",
+      "Hi! Код подтверждения: 311153. Никому не сообщайте этот код, даже сотрудникам банка. Bereke",
+      "Код подтверждения: 718352. Никому не сообщайте этот код, даже сотрудникам банка. Forte",
+      "HALYK НАПОМИНАЕТ: СОТРУДНИКИ БАНКА НИКОГДА НЕ СПРАШИВАЮТ КОД ИЗ SMS И CVV. БУДЬТЕ БДИТЕЛЬНЫ.",
+      "Код подтверждения: 375408. Никому не сообщайте этот код, даже сотрудникам банка. Freedom Bank",
+      "Код подтверждения: 671884. Никому не сообщайте этот код, даже сотрудникам банка. Bereke",
+      "Код подтверждения: 980708. Никому не сообщайте этот код, даже сотрудникам банка. Kaspi"
+    ],
+    "false_negatives": [
+      "Внимание! Кепілдендірілген табыс күніне 30%! Тәуекелсіз инвестиция, толығырақ Telegram арқылы!",
+      "Анашым, бұл менмін, жаңа нөмір. Шұғыл 5 500 теңге аударып жібер, кейін түсіндіремін.",
+      "Анашым, бұл менмін, жаңа нөмір! Шұғыл 25 000 теңге аударып жібер, кейін түсіндіремін.",
+      "Анашым, бұл менмін, жаңа нөмір! Шұғыл 250 000 теңге аударып жібер, кейін түсіндіремін.",
+      "Hi! Анашым, бұл менмін, жаңа нөмір. Шұғыл 120 000 теңге аударып жібер, кейін түсіндіремін.",
+      "Анашым,  бұл менмін, жаңа нөмір. Шұғыл 25 000 теңге аударып жібер, кейін түсіндіремін.",
+      "Анашым, бұл менмін, жаңа нөмір. Шұғыл 120 500 теңге аударып жібер, кейін түсіндіремін.",
+      "КЕПІЛДЕНДІРІЛГЕН ТАБЫС КҮНІНЕ 2%! ТӘУЕКЕЛСІЗ ИНВЕСТИЦИЯ, ТОЛЫҒЫРАҚ TELEGRAM АРҚЫЛЫ!"
+    ]
+  },
+  "intended_use": "One weighted indicator inside the ScamShield risk engine (weight capped). Never a standalone verdict.",
+  "warning": "Metrics are measured on SYNTHETIC template data and do NOT represent real-world performance.",
+  "artifact_sha256": "a3bbaa2defd3ec40e0282cf1b85ddb3b5b031bfcfcb5e6b3abeddfc50ce2b01e",
+  "trained_at": "2026-11-25T23:27:46.950905+00:00",
+  "environment": {
+    "python": "3.13.16",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.5",
+    "platform": "Windows-11-10.0.26100-SP0"
+  }
+}

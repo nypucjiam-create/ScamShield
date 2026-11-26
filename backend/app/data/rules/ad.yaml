@@ -1,0 +1,51 @@
+# Online advertisement / marketplace listing rule pack (OLX, Krisha, Kolesa, social media ads).
+version: 1
+rules:
+  ad_prepayment:
+    strength: 1.0
+    patterns:
+      - '(предоплат|аванс|задаток|бронь за|оплата вперед|сначала оплат|100 ?% оплат)'
+      - '(алдын ала төлем|кепілақы|алдымен төлеңіз)'
+      - '(prepayment|pay (in advance|upfront|first)|deposit (required|first))'
+  ad_personal_card_transfer:
+    strength: 1.0
+    patterns:
+      - '(перевод|переведите|скиньте|оплата)[^.!?\n]{0,30}(на карту|на номер|по номеру|kaspi gold|каспи голд)'
+      - '(картаға|нөмірге) (аударыңыз|аударым)'
+      - '(transfer|send)[^.!?\n]{0,20}(to (my )?card|to (this )?number)'
+  ad_move_to_messenger:
+    strength: 1.0
+    patterns:
+      - '(пишите|звоните|связь|только)[^.!?\n]{0,25}(whatsapp|ватсап|вотсап|telegram|телеграм)'
+      - '(whatsapp|telegram|ватсап|телеграм)[^.!?\n]{0,15}(пишите|только|жазыңыз)'
+      - '(contact|message|write)[^.!?\n]{0,20}(whatsapp|telegram)'
+  ad_no_viewing:
+    strength: 1.0
+    patterns:
+      - '(без просмотра|просмотр (невозможен|не возможен)|показать не (смогу|могу)|нахожусь (в другом городе|за границей|в командировке)|ключи (вышлю|отправлю))'
+      - '(көрсету мүмкін емес|басқа қаладамын)'
+      - "(no viewing|can'?t show|i am abroad|keys (will be )?(sent|mailed))"
+  ad_too_good_discount:
+    strength: 0.8
+    patterns:
+      - '(скидка ?(numtoken|[5-9]\d) ?%|в (два|2|три|3) раза дешевле|ниже рынка|за полцены|почти даром|срочная продажа)'
+      - '(жеңілдік ?(numtoken|[5-9]\d) ?%|нарықтан арзан|жарты бағаға)'
+      - '((numtoken|[5-9]\d) ?% off|half price|below market|too cheap)'
+  ad_guaranteed_returns:
+    strength: 1.0
+    patterns:
+      - '(гарантированн(ый|ая|ую) (доход|прибыль|выплат)|доход (numtoken|от numtoken) ?% (в день|в неделю|в месяц)|без риска|пассивный доход)'
+      - '(кепілдендірілген табыс|тәуекелсіз табыс)'
+      - '(guaranteed (returns?|income|profit)|risk[- ]free|passive income)'
+  ad_crypto_payment:
+    strength: 1.0
+    patterns:
+      - '(оплата|принимаю|принимаем)[^.!?\n]{0,30}(крипт|usdt|btc|биткоин|bitcoin)'
+      - '(usdt|trc20|btc|bitcoin|крипт)[^.!?\n]{0,20}(оплат|кошел|wallet)'
+      - '(pay|payment) (in|with) (crypto|usdt|bitcoin|btc)'
+  ad_urgency:
+    strength: 0.8
+    patterns:
+      - '(срочно|только сегодня|осталось \w+ (штук|мест)|успейте|предложение ограничено)'
+      - '(шұғыл|тек бүгін|үлгеріңіз)'
+      - '(today only|limited offer|hurry|only \w+ left)'
