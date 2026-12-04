@@ -1110,6 +1110,9 @@ type SubView = {
   usage: { scans_today: number; daily_limit: number };
   provider: string;
 };
+/** Plan names are product names, the same in every language; payments carry only the code. */
+const PLAN_NAMES: Record<string, string> = { free: "Free", pro: "Pro", business: "Business" };
+
 type Payment = { id: string; plan: string; amount_kzt: number; currency: string; status: string; kind: string; provider: string; created_at: string; paid_at: string | null; failure_reason: string | null };
 
 export function BillingPage() {
@@ -1243,7 +1246,7 @@ export function BillingPage() {
               {pays.data.map((p) => (
                 <tr key={p.id}>
                   <Td className="whitespace-nowrap text-muted">{date(p.created_at, true)}</Td>
-                  <Td>{p.plan}</Td>
+                  <Td>{PLAN_NAMES[p.plan] ?? p.plan}</Td>
                   <Td className="tabular-nums">{kzt(p.amount_kzt)}</Td>
                   <Td>
                     <Badge tone={p.status === "succeeded" ? "ok" : p.status === "failed" ? "danger" : "neutral"}>

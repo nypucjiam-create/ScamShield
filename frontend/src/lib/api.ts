@@ -27,7 +27,12 @@ export class ApiError extends Error {
   }
   get field(): string | undefined {
     const f = this.body?.field;
-    return typeof f === "string" ? f : undefined;
+    if (typeof f === "string") return f;
+    // Request validation (422) lists fields as [{ loc: ["body", "email"], ... }]: take the first one's name.
+    const list = this.body?.fields;
+    const loc = Array.isArray(list) && list.length > 0 ? (list[0] as { loc?: unknown }).loc : undefined;
+    const last = Array.isArray(loc) ? loc[loc.length - 1] : undefined;
+    return typeof last === "string" ? last : undefined;
   }
 }
 

@@ -60,11 +60,15 @@ function PasswordInput({
   );
 }
 
-/** Field-level message for password errors; everything else goes to the form-level box. */
-export function useSplitError(err: unknown): { field: string | null; form: unknown } {
+/** Field-level messages for password and email errors; everything else goes to the form-level box. */
+export function useSplitError(err: unknown): { field: string | null; email: string | null; form: unknown } {
   const text = useErrorText();
-  if (err instanceof ApiError && err.field === "password") return { field: text(err), form: null };
-  return { field: null, form: err };
+  const { d } = useI18n();
+  if (err instanceof ApiError && err.field === "password") return { field: text(err), email: null, form: null };
+  if (err instanceof ApiError && err.field === "email") {
+    return { field: null, email: err.code === "validation_error" ? d.errors.invalid_email : text(err), form: null };
+  }
+  return { field: null, email: null, form: err };
 }
 
 /* ------------------------------------------------------------------ forgot / reset */

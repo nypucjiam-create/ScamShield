@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { ArrowUpRight, Check, Globe, Link2, Mail, Megaphone, MessageSquareText, Minus, Phone, Plus, QrCode } from "lucide-react";
 import { api, type Indicator, type Plan, type ScanResponse, type ScanType } from "@/lib/api";
@@ -549,9 +550,17 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
 /* ------------------------------------------------------------------ contact */
 
 export function ContactPage() {
-  const { d, locale } = useI18n();
+  const { d, t, locale } = useI18n();
   const { me } = useSession();
-  const [form, setForm] = useState({ name: "", email: "", topic: "general", message: "" });
+  const params = useSearchParams();
+  const [form, setForm] = useState(() => {
+    // "This result is wrong" on a scan result links here with the topic and the scan ID filled in.
+    const asked = params.get("topic") ?? "";
+    const topic = asked in d.contact.topics ? asked : "general";
+    const scan = (params.get("scan") ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 64);
+    const message = topic === "false_positive" && scan ? t(d.contact.fpTemplate, { id: scan }) : "";
+    return { name: "", email: "", topic, message };
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const [sent, setSent] = useState(false);

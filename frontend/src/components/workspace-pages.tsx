@@ -291,11 +291,12 @@ type Member = { user_id: string; email: string; full_name: string; role: string;
 type Invite = { id: string; email: string; role: string; created_at: string; expires_at: string; expired: boolean };
 
 export function TeamPage() {
-  const { d, t, date, num, locale } = useI18n();
+  const { d, t, date, num, locale, href } = useI18n();
   const { me, org, orgId } = useSession();
   const members = useLoad(() => (orgId ? api<Member[]>(`/orgs/${orgId}/members`, { personal: true }) : Promise.resolve([])), [orgId]);
   const canManage = org?.role === "owner" || org?.role === "admin";
   const invites = useLoad(() => (orgId && canManage ? api<Invite[]>(`/orgs/${orgId}/invitations`, { personal: true }) : Promise.resolve([])), [orgId, canManage]);
+  const detail = useLoad(() => (orgId && canManage ? api<OrgDetail>(`/orgs/${orgId}`, { personal: true }) : Promise.resolve(null)), [orgId, canManage]);
   const [form, setForm] = useState({ email: "", role: "member" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
@@ -304,6 +305,11 @@ export function TeamPage() {
   const roleLabel = useRoleLabel();
 
   if (!orgId || !org) return <NeedOrg />;
+
+  // Seats are counted the way the API counts them: members plus pending invitations.
+  const seats = detail.data?.seats;
+  const onFree = detail.data ? detail.data.plan.code !== "business" : false;
+  const seatsFull = seats ? seats.used + seats.pending_invites >= seats.limit : false;
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
@@ -314,7 +320,7 @@ export function TeamPage() {
       const out = await api<{ dev_invite_link?: string }>(`/orgs/${orgId}/invitations`, { method: "POST", body: { ...form, locale }, personal: true });
       setForm({ email: "", role: "member" });
       if (out.dev_invite_link) setDevLink(out.dev_invite_link);
-      await invites.reload();
+      await Promise.all([invites.reload(), detail.reload()]);
     } catch (e2) {
       setErr(e2);
     } finally {
@@ -326,7 +332,7 @@ export function TeamPage() {
     setErr(null);
     try {
       await fn();
-      await Promise.all([members.reload(), invites.reload()]);
+      await Promise.all([members.reload(), invites.reload(), detail.reload()]);
     } catch (e) {
       setErr(e);
     }
@@ -340,6 +346,14 @@ export function TeamPage() {
         {canManage ? (
           <Panel>
             <PanelHeader title={d.business.invite} />
+            {onFree && seatsFull ? (
+              <div className="flex flex-wrap items-center gap-4 p-5">
+                <p className="min-w-0 flex-1 text-muted">{d.business.inviteNeedsPlan}</p>
+                <LinkButton href={href("/app/billing")}>{d.business.toBusiness}</LinkButton>
+              </div>
+            ) : seatsFull && seats ? (
+              <p className="p-5 text-muted">{t(d.business.inviteNoSeats, { n: seats.used + seats.pending_invites, m: seats.limit })}</p>
+            ) : (
             <form onSubmit={invite} className="grid gap-4 p-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
               <Field label={d.business.inviteEmail} htmlFor="i-email">
                 <Input id="i-email" type="email" required autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -354,6 +368,7 @@ export function TeamPage() {
                 {d.business.invite}
               </Button>
             </form>
+            )}
             {devLink ? (
               <div className="px-5 pb-5">
                 <Notice tone="info" title={d.business.invited}>

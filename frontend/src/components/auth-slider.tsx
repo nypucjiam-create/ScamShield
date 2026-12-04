@@ -168,7 +168,7 @@ function RegisterForm({ email, setEmail, switched }: Shared) {
       <Title text={d.auth.registerTitle} switched={switched} />
       <p className="-mt-1 mb-1 text-center text-muted">{d.auth.registerText}</p>
       <FloatField id="r-name" label={`${d.auth.fullName} (${d.common.optional})`} value={name} onChange={setName} autoComplete="name" maxLength={120} />
-      <FloatField id="r-email" type="email" label={d.common.email} value={email} onChange={setEmail} autoComplete="email" required />
+      <FloatField id="r-email" type="email" label={d.common.email} value={email} onChange={setEmail} autoComplete="email" required error={split.email} />
       <FloatField id="r-pass" type="password" label={d.auth.password} value={password} onChange={setPassword} autoComplete="new-password" required note={d.auth.passwordHint} error={split.field} />
       <Checkbox
         checked={accept}

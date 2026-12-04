@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { FileDown, MessageCircleQuestion, ShieldCheck, Trash2 } from "lucide-react";
+import { FileDown, Flag, MessageCircleQuestion, ShieldCheck, Trash2 } from "lucide-react";
 import { api, download, type Indicator, type ScanResult } from "@/lib/api";
 import { annotate } from "@/lib/highlight";
 import { LOCALE_LABELS, LOCALES, useI18n, type Locale } from "@/lib/i18n";
@@ -430,6 +430,10 @@ export function ScanResultView({
           <LinkButton href={href(`/app/assistant?scan=${scanId}`)} variant="secondary">
             <MessageCircleQuestion className="size-4" aria-hidden />
             {d.result.ask}
+          </LinkButton>
+          <LinkButton href={href(`/contact?topic=false_positive&scan=${scanId}`)} variant="ghost">
+            <Flag className="size-4" aria-hidden />
+            {d.result.wrong}
           </LinkButton>
           {canDelete ? (
             <Button variant="ghost" onClick={() => setConfirm(true)}>

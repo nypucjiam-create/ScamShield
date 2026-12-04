@@ -9,6 +9,7 @@ from pypdf import PdfReader
 from sqlalchemy import select
 
 from app.core.db import get_sessionmaker
+from app.llm.explain import SYSTEM_PROMPT, credits_people
 from app.llm.guardrails import detect_injection, validate_output
 from app.llm.providers import LLMReply, set_provider_override
 from app.models import AIMessage, SupportTicket
@@ -167,6 +168,14 @@ async def test_scan_injection_adds_limitation(client):
         },
     )
     assert "prompt_injection_detected" in r.json()["result"]["limitation_keys"]
+
+
+def test_explanation_never_credits_experts():
+    assert "Never attribute them to experts" in SYSTEM_PROMPT
+    assert credits_people("Эксперты зафиксировали подделку отправителя.")
+    assert credits_people("Our analysts confirmed the domain is fake.")
+    assert credits_people("Сарапшылар белгілерді анықтады.")
+    assert not credits_people("Проверка нашла подделку отправителя: SPF и DMARC не пройдены.")
 
 
 def test_guardrail_units():

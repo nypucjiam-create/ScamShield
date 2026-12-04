@@ -11,6 +11,7 @@ import {
   Gauge,
   History,
   KeyRound,
+  LifeBuoy,
   LogOut,
   Menu,
   MessagesSquare,
@@ -267,6 +268,22 @@ function OrgSwitcher() {
   );
 }
 
+/** Says out loud which workspace is active, so an empty history or a different limit is never a surprise. */
+function OrgBanner() {
+  const { d, t } = useI18n();
+  const { org, selectOrg } = useSession();
+  if (!org) return null;
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm" role="status">
+      <Building2 className="size-4 shrink-0 text-accent" aria-hidden />
+      <p className="min-w-0 flex-1 text-fg">{t(d.nav.orgBanner, { name: org.name })}</p>
+      <button type="button" onClick={() => void selectOrg(null)} className="min-h-11 cursor-pointer font-medium text-accent hover:underline sm:min-h-0">
+        {d.nav.toPersonal}
+      </button>
+    </div>
+  );
+}
+
 function useUnread(): number {
   const { me, orgId } = useSession();
   const pathname = usePathname();
@@ -341,6 +358,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const account: NavItem[] = [
     { p: "/app/billing", l: d.nav.billing, icon: CreditCard },
     { p: "/app/settings", l: d.nav.settings, icon: Settings },
+    { p: "/help", l: d.nav.help, icon: LifeBuoy },
     ...(me.user.is_admin ? [{ p: "/admin", l: d.nav.admin, icon: ShieldHalf }] : []),
   ];
 
@@ -462,6 +480,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
         <PageMain path={pathname} index={all.findIndex(isActive)} className="mx-auto w-full max-w-6xl overflow-x-clip px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-10">
+          <OrgBanner />
           {children}
         </PageMain>
       </div>
