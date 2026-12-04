@@ -1,4 +1,4 @@
-"""Operational CLI: `python -m app.cli seed | create-admin EMAIL | purge-expired`."""
+"""Operational CLI: `python -m app.cli seed | seed-population | create-admin EMAIL | purge-expired | purge-test-accounts`."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import secrets
 import string
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.core.config import BACKEND_DIR
 from app.core.db import dispose_engine, get_sessionmaker
@@ -17,6 +17,7 @@ from app.core.settings_store import DEFAULTS
 from app.models import (
     Organization,
     OrganizationMember,
+    Payment,
     Role,
     Subscription,
     SubscriptionPlan,
@@ -128,7 +129,7 @@ async def seed_demo(db) -> dict[str, str]:  # type: ignore[no-untyped-def]
     ).scalar_one_or_none()
     if org is None:
         org = Organization(
-            name="Demo Business (SYNTHETIC)",
+            name="Demo Business",
             slug="demo-business",
             owner_id=owner.id,
             industry="retail",
@@ -199,6 +200,38 @@ async def cmd_purge() -> None:
     print(f"Purged {n} expired scans")
 
 
+# Accounts the Playwright suite registers: e2e-<tag>-<random>@example.com.
+TEST_EMAIL_PATTERN = "e2e-%@example.com"
+
+
+async def purge_test_accounts(db) -> tuple[int, int]:  # type: ignore[no-untyped-def]
+    """Delete end-to-end test accounts and the organizations they own, with their data."""
+    user_ids = [
+        i for (i,) in (await db.execute(select(User.id).where(User.email.like(TEST_EMAIL_PATTERN)))).all()
+    ]
+    if not user_ids:
+        return 0, 0
+    org_ids = [
+        i
+        for (i,) in (
+            await db.execute(select(Organization.id).where(Organization.owner_id.in_(user_ids)))
+        ).all()
+    ]
+    if org_ids:
+        await db.execute(delete(Payment).where(Payment.organization_id.in_(org_ids)))
+        await db.execute(delete(Organization).where(Organization.id.in_(org_ids)))
+    await db.execute(delete(Payment).where(Payment.user_id.in_(user_ids)))
+    await db.execute(delete(User).where(User.id.in_(user_ids)))
+    return len(user_ids), len(org_ids)
+
+
+async def cmd_purge_test_accounts() -> None:
+    async with get_sessionmaker()() as db:
+        users, orgs = await purge_test_accounts(db)
+        await db.commit()
+    print(f"Removed {users} test accounts and {orgs} of their organizations")
+
+
 async def register_models(db) -> int:  # type: ignore[no-untyped-def]
     """Register trained artifacts (app/ml/artifacts/*_metrics.json) as ModelVersion rows; newest per task active."""
     import json
@@ -250,6 +283,17 @@ async def cmd_register_models() -> None:
     print(f"Model registry updated ({n} new versions)")
 
 
+async def cmd_population(count: int, remove: bool) -> None:
+    from app.synthetic_population import DOMAIN, remove_population, seed_population
+
+    async with get_sessionmaker()() as db:
+        await seed_reference(db)
+        n = await remove_population(db) if remove else await seed_population(db, count)
+        await db.commit()
+    verb = "Removed" if remove else "Added"
+    print(f"{verb} {n} demo users (@{DOMAIN}, marked is_demo; they cannot sign in)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -257,7 +301,11 @@ def main() -> None:
     s.add_argument("--no-demo", action="store_true")
     a = sub.add_parser("create-admin")
     a.add_argument("email")
+    pop = sub.add_parser("seed-population", help="synthetic demo users for the admin panel")
+    pop.add_argument("--count", type=int, default=300)
+    pop.add_argument("--remove", action="store_true")
     sub.add_parser("purge-expired")
+    sub.add_parser("purge-test-accounts", help="delete accounts left by the e2e suite")
     sub.add_parser("register-models")
     args = parser.parse_args()
 
@@ -267,6 +315,10 @@ def main() -> None:
                 await cmd_seed(not args.no_demo)
             elif args.cmd == "create-admin":
                 await cmd_create_admin(args.email)
+            elif args.cmd == "seed-population":
+                await cmd_population(args.count, args.remove)
+            elif args.cmd == "purge-test-accounts":
+                await cmd_purge_test_accounts()
             elif args.cmd == "register-models":
                 await cmd_register_models()
             else:

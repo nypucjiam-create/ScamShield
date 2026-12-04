@@ -1,0 +1,116 @@
+/* Auth pages: soft raised card on pale petrol, teal and saffron like the admin panel. Scoped to .nd. */
+.nd {
+  --bg: #e8eeec;
+  --surface: #e8eeec;
+  --surface-2: #dde6e3;
+  --border: #d2ddd9;
+  --border-strong: #b3c2bd;
+  --field: #7b8a86;
+  --text: #0e1d1b;
+  --muted: #4f605c;
+  --accent: #0c4a45;
+  --accent-hover: #13877a;
+  --accent-ink: #ffffff;
+  --accent-soft: #d4ece6;
+  --gold: #e0a63a;
+  --sh-dark: #c6d3cf;
+  --sh-light: #ffffff;
+  --radius-lg: 0.75rem;
+  --ease: cubic-bezier(0.65, 0, 0.25, 1);
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-montserrat), var(--font-golos), sans-serif;
+}
+[data-theme="dark"] .nd {
+  --bg: #0f1d1b;
+  --surface: #0f1d1b;
+  --surface-2: #162926;
+  --border: #20352f;
+  --border-strong: #37514b;
+  --field: #7d958f;
+  --text: #e6f2ee;
+  --muted: #9fb5af;
+  --accent: #86dccb;
+  --accent-hover: #a8eadc;
+  --accent-ink: #05201c;
+  --accent-soft: #14372f;
+  --sh-dark: #060e0c;
+  --sh-light: #18302c;
+}
+
+.nd-card { position: relative; width: 100%; max-width: 62.5rem; border-radius: 1.25rem; background: var(--bg); box-shadow: 12px 12px 30px var(--sh-dark), -12px -12px 30px var(--sh-light); animation: nd-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes nd-rise { from { opacity: 0; transform: translateY(18px); } }
+.nd-single { max-width: 31rem; padding: 2.5rem 1.5rem; }
+@media (min-width: 40rem) { .nd-single { padding: 3rem 2.75rem; } }
+.nd-title { text-align: center; text-wrap: balance; font-size: clamp(1.6rem, 3.4vw, 2rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--text); outline: none; }
+
+/* ------------------------------------------------ fields and buttons */
+.nd-field { position: relative; }
+.nd-field input {
+  width: 100%; height: 3.5rem; border-radius: 999px; border: 1px solid transparent; background: var(--bg); color: var(--text);
+  padding: 1.15rem 3.25rem 0.2rem 1.6rem; font-size: 1rem; outline: none;
+  box-shadow: inset 4px 4px 9px var(--sh-dark), inset -4px -4px 9px var(--sh-light); transition: box-shadow 250ms, border-color 250ms;
+}
+.nd-field input:hover { border-color: var(--border-strong); }
+.nd-field input:focus { border-color: var(--accent); box-shadow: inset 2px 2px 5px var(--sh-dark), inset -2px -2px 5px var(--sh-light), 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.nd-field input[aria-invalid="true"] { border-color: var(--danger); }
+.nd-field label { position: absolute; left: 1.6rem; top: 1rem; max-width: calc(100% - 4.8rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); pointer-events: none; transform-origin: left top; transition: transform 220ms var(--ease), color 220ms; }
+.nd-field input:focus + label, .nd-field input:not(:placeholder-shown) + label, .nd-field input:-webkit-autofill + label { transform: translateY(-0.65rem) scale(0.76); }
+.nd-field:has(.nd-eye) label { max-width: calc(100% - 4rem); }
+.nd-field input:focus + label { color: var(--text); }
+.nd-field input:-webkit-autofill { box-shadow: inset 4px 4px 9px var(--sh-dark), inset -4px -4px 9px var(--sh-light), inset 0 0 0 100rem var(--bg); }
+.nd-field input:-webkit-autofill:focus { box-shadow: inset 2px 2px 5px var(--sh-dark), inset -2px -2px 5px var(--sh-light), 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 0 0 100rem var(--bg); }
+.nd-eye { position: absolute; right: 0.35rem; top: 0.4rem; display: flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: 999px; color: var(--muted); cursor: pointer; }
+.nd-eye:hover { color: var(--text); }
+.nd button:focus-visible, .nd a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.nd-submit, .nd-outline {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 3.1rem; min-width: 11.5rem; padding: 0 2rem; border-radius: 999px;
+  font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; cursor: pointer;
+}
+.nd-submit { background: var(--accent); color: var(--accent-ink); box-shadow: 6px 6px 14px var(--sh-dark), -6px -6px 14px var(--sh-light); transition: background-color 250ms, box-shadow 250ms, transform 250ms; }
+.nd-submit:hover:not(:disabled) { background: var(--accent-hover); box-shadow: 3px 3px 8px var(--sh-dark), -3px -3px 8px var(--sh-light); }
+.nd-submit:active:not(:disabled) { transform: scale(0.97); }
+.nd-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+.nd-outline { position: relative; overflow: hidden; border: 1.5px solid var(--accent); color: var(--text); transition: color 300ms; }
+.nd-outline::before { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 380ms var(--ease); }
+.nd-outline span { position: relative; }
+.nd-outline:hover, .nd-outline:focus-visible { color: var(--accent-ink); }
+.nd-outline:hover::before, .nd-outline:focus-visible::before { transform: scaleX(1); }
+
+/* ------------------------------------------------ the two-sided door */
+.nd-door { overflow: hidden; }
+.nd-pane { padding: 2.25rem 1.5rem; }
+.nd-form { display: flex; flex-direction: column; gap: 1.1rem; width: 100%; max-width: 25rem; margin: 0 auto; }
+.nd-swap { animation: nd-swap 450ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes nd-swap { from { opacity: 0; } }
+.nd-panel { position: relative; overflow: hidden; background: var(--bg); border-top: 1px solid var(--border); }
+.nd-face { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1.1rem; padding: 2.25rem 1.5rem 2.5rem; text-align: center; }
+.nd-face[inert] { display: none; }
+.nd-face h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.nd-face p { max-width: 19rem; color: var(--muted); text-wrap: pretty; }
+.nd-disc { position: absolute; border-radius: 50%; background: var(--bg); box-shadow: inset 8px 8px 16px var(--sh-dark), inset -8px -8px 16px var(--sh-light); transition: transform 1.25s var(--ease); pointer-events: none; }
+.nd-disc-a { width: 20rem; height: 20rem; left: -8rem; bottom: -9rem; }
+.nd-disc-b { width: 13rem; height: 13rem; right: -5rem; top: -6rem; }
+
+@media (min-width: 51.25rem) {
+  .nd-door { min-height: 41.5rem; }
+  .nd-pane { position: absolute; top: 0; bottom: 0; width: 60%; display: flex; flex-direction: column; justify-content: center; padding: 2rem 3rem; }
+  .nd-pane[data-side="login"] { left: 0; }
+  .nd-pane[data-side="register"] { left: 40%; }
+  .nd-panel { position: absolute; inset: 0; z-index: 2; border-top: 0; box-shadow: 0 0 22px var(--sh-dark); }
+  /* Leading edge first, trailing edge half a second later: the panel covers the card, then uncovers the other side. */
+  .nd-panel[data-mode="login"] { left: 60%; right: 0; transition: right 0.75s var(--ease), left 0.75s var(--ease) 0.5s; }
+  .nd-panel[data-mode="register"] { left: 0; right: 60%; transition: left 0.75s var(--ease), right 0.75s var(--ease) 0.5s; }
+  .nd-face { position: absolute; top: 0; bottom: 0; width: min(25rem, 39vw); justify-content: center; padding: 2rem; transition: opacity 400ms 500ms, transform 700ms var(--ease) 400ms, visibility 0s; }
+  .nd-face[data-face="login"] { right: 0; }
+  .nd-face[data-face="register"] { left: 0; }
+  .nd-face[inert] { display: flex; opacity: 0; visibility: hidden; transition: opacity 250ms, transform 500ms var(--ease), visibility 0s 250ms; }
+  .nd-face[data-face="login"][inert] { transform: translateX(3rem); }
+  .nd-face[data-face="register"][inert] { transform: translateX(-3rem); }
+  .nd-panel[data-mode="register"] .nd-disc-a { transform: translate(6rem, -3rem) scale(0.85); }
+  .nd-panel[data-mode="register"] .nd-disc-b { transform: translate(-5rem, 3rem) scale(1.2); }
+}

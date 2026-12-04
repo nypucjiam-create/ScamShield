@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, KeyRound } from "lucide-react";
-import { api, RISK_CATEGORIES, SCAN_TYPES, type RiskCategory } from "@/lib/api";
+import { api, SCAN_TYPES, type RiskCategory } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { AdminDashboard } from "./admin-dashboard";
+import { AdminPeople } from "./admin-people";
+import { ADMIN_TABS, AdminShell, type AdminTab } from "./admin-shell";
 import { useLoad } from "./app-pages";
 import { CategoryMix, HBars } from "./charts";
 import {
@@ -135,7 +138,7 @@ function BulkCheck({ max }: { max: number }) {
         <label htmlFor="bulk" className="sr-only">
           {d.business.bulkTitle}
         </label>
-        <Textarea id="bulk" rows={6} value={text} onChange={(e) => setText(e.target.value)} maxLength={max * 2000} className="font-mono text-sm" />
+        <Textarea id="bulk" rows={6} value={text} onChange={(e) => setText(e.target.value)} maxLength={max * 2000} />
         <div className="flex items-center gap-3">
           <Button type="submit" loading={busy} disabled={!lines.length || lines.length > max}>
             {d.business.bulkRun}
@@ -249,7 +252,7 @@ export function BusinessPage() {
                       <Building2 className="size-4 text-muted" aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium text-fg">{org.name}</span>
-                        <span className="text-xs text-muted">
+                        <span className="text-sm text-muted">
                           {roleLabel(org.role)}, {date(org.created_at)}
                         </span>
                       </span>
@@ -356,7 +359,7 @@ export function TeamPage() {
                 <Notice tone="info" title={d.business.invited}>
                   <p>{d.business.devLink}</p>
                   <div className="mt-2 flex items-center gap-2">
-                    <code className="min-w-0 flex-1 truncate rounded bg-surface-2 px-2 py-1 text-xs">{devLink}</code>
+                    <code className="min-w-0 flex-1 truncate rounded bg-surface-2 px-2 py-1 text-sm">{devLink}</code>
                     <CopyButton value={devLink} />
                   </div>
                 </Notice>
@@ -395,7 +398,7 @@ export function TeamPage() {
                     <tr key={m.user_id}>
                       <Td>
                         <p className="font-medium">{m.full_name || m.email}</p>
-                        <p className="text-xs text-muted">{m.email}</p>
+                        <p className="text-sm text-muted">{m.email}</p>
                       </Td>
                       <Td>
                         {editable ? (
@@ -406,7 +409,7 @@ export function TeamPage() {
                             <Select
                               id={`r-${m.user_id}`}
                               value={m.role}
-                              className="h-9 w-36"
+                              className="w-40"
                               onChange={(e) => act(() => api(`/orgs/${orgId}/members/${m.user_id}`, { method: "PATCH", body: { role: e.target.value }, personal: true }))}
                             >
                               <option value="member">{roleLabel("member")}</option>
@@ -442,7 +445,7 @@ export function TeamPage() {
                 <li key={i.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                   <span className="min-w-0 flex-1">
                     <span className="block text-fg">{i.email}</span>
-                    <span className="text-xs text-muted">
+                    <span className="text-sm text-muted">
                       {roleLabel(i.role)}, {t(d.history.expires, { d: date(i.expires_at) })}
                     </span>
                   </span>
@@ -547,7 +550,7 @@ export function ApiKeysPage() {
         {fresh ? (
           <Notice tone="warn" title={d.business.keyOnce}>
             <div className="mt-2 flex items-center gap-2">
-              <code className="min-w-0 flex-1 break-all rounded bg-surface-2 px-2 py-1 text-xs">{fresh}</code>
+              <code className="min-w-0 flex-1 break-all rounded bg-surface-2 px-2 py-1 text-sm">{fresh}</code>
               <CopyButton value={fresh} />
             </div>
           </Notice>
@@ -560,7 +563,7 @@ export function ApiKeysPage() {
                 <Input id="k-name" required maxLength={80} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
               <Field label={d.reports.days} htmlFor="k-days" optional>
-                <Input id="k-days" type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} />
+                <Input id="k-days" name="days" type="number" inputMode="numeric" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} />
               </Field>
               <Button type="submit" loading={busy}>
                 {d.business.createKey}
@@ -592,10 +595,10 @@ export function ApiKeysPage() {
               </thead>
               <tbody>
                 {keys.data.map((k) => (
-                  <tr key={k.id} className={k.revoked_at ? "opacity-60" : undefined}>
+                  <tr key={k.id}>
                     <Td className="font-medium">{k.name}</Td>
                     <Td>
-                      <code className="text-xs">{k.prefix}…</code>
+                      <code className="text-sm">{k.prefix}…</code>
                     </Td>
                     <Td className="whitespace-nowrap text-muted">{date(k.created_at)}</Td>
                     <Td className="whitespace-nowrap text-muted">{k.last_used_at ? date(k.last_used_at, true) : "—"}</Td>
@@ -617,7 +620,7 @@ export function ApiKeysPage() {
         <Panel>
           <PanelHeader title={d.business.example} sub={d.business.rate} />
           <div className="relative p-5">
-            <pre className="overflow-x-auto rounded-lg bg-surface-2 p-4 text-xs leading-relaxed text-fg">{example}</pre>
+            <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-surface-2 p-4 text-sm leading-relaxed text-fg">{example}</pre>
           </div>
         </Panel>
       </div>
@@ -629,185 +632,9 @@ export function ApiKeysPage() {
 /* ------------------------------------------------------------------ admin */
 
 type Paged<T> = { items: T[]; total: number; page: number; page_size: number };
-const ADMIN_TABS = ["overview", "users", "orgs", "subscriptions", "payments", "audit", "indicators", "settings", "models", "plans"] as const;
-type AdminTab = (typeof ADMIN_TABS)[number];
-
 function JsonCell({ value }: { value: unknown }) {
   const s = JSON.stringify(value);
-  return <code className="block max-w-[28rem] truncate text-xs text-muted" title={s}>{s}</code>;
-}
-
-function AdminOverview() {
-  const { d, num, kzt } = useI18n();
-  const stats = useLoad(
-    () =>
-      api<{
-        users: { total: number; active: number };
-        organizations: number;
-        active_subscriptions: Record<string, number>;
-        revenue_kzt_sandbox: number;
-        scans: { total: number; today_utc: number; by_type: Record<string, number>; by_category: Record<string, number> };
-      }>("/admin/stats", { personal: true }),
-    [],
-  );
-  const health = useLoad(() => api<Record<string, unknown>>("/admin/health", { personal: true }), []);
-  const s = stats.data;
-  if (stats.error) return <ErrorBox error={stats.error} onRetry={stats.reload} />;
-  if (!s) return <LoadingBlock rows={4} />;
-  const subs = Object.values(s.active_subscriptions).reduce((a, b) => a + b, 0);
-  const cats = Object.fromEntries(RISK_CATEGORIES.map((c) => [c, s.scans.by_category[c] ?? 0])) as Record<RiskCategory, number>;
-  return (
-    <div className="space-y-5">
-      <StatStrip
-        items={[
-          { label: d.admin.users, value: num(s.users.total), sub: `${d.admin.active}: ${num(s.users.active)}` },
-          { label: d.admin.tabs.orgs, value: num(s.organizations) },
-          {
-            label: d.admin.activeSubs,
-            value: num(subs),
-            sub: Object.entries(s.active_subscriptions)
-              .map(([k, v]) => `${k}: ${v}`)
-              .join(", "),
-          },
-          { label: d.admin.revenue, value: kzt(s.revenue_kzt_sandbox), sub: `${d.admin.scansToday}: ${num(s.scans.today_utc)}` },
-        ]}
-      />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel>
-          <PanelHeader title={d.dashboard.byCategory} />
-          <div className="p-5">
-            <CategoryMix counts={cats} />
-          </div>
-        </Panel>
-        <Panel>
-          <PanelHeader title={d.admin.health} />
-          {health.data ? (
-            <dl className="divide-y divide-line text-sm">
-              {Object.entries(health.data)
-                .filter(([k]) => k !== "models")
-                .map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between gap-3 px-5 py-2.5">
-                    <dt className="text-muted">{k}</dt>
-                    <dd className="text-right">
-                      {typeof v === "object" ? <JsonCell value={v} /> : <Badge tone={v === "ok" || v === true ? "ok" : v === "unavailable" || v === false ? "warn" : "neutral"}>{String(v)}</Badge>}
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-          ) : (
-            <LoadingBlock rows={4} />
-          )}
-        </Panel>
-      </div>
-    </div>
-  );
-}
-
-function AdminUsers() {
-  const { d, date, num } = useI18n();
-  const { me } = useSession();
-  const [q, setQ] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [err, setErr] = useState<unknown>(null);
-  const list = useLoad(
-    () =>
-      api<Paged<{ id: string; email: string; full_name: string; roles: string[]; is_active: boolean; is_demo: boolean; created_at: string; last_login_at: string | null; scan_count: number }>>(
-        "/admin/users",
-        { query: { q: query, page, page_size: 25 }, personal: true },
-      ),
-    [query, page],
-  );
-  async function patch(id: string, body: Record<string, boolean>) {
-    setErr(null);
-    try {
-      await api(`/admin/users/${id}`, { method: "PATCH", body, personal: true });
-      await list.reload();
-    } catch (e) {
-      setErr(e);
-    }
-  }
-  return (
-    <div className="space-y-4">
-      <form
-        className="flex max-w-md gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPage(1);
-          setQuery(q);
-        }}
-      >
-        <label htmlFor="au-q" className="sr-only">
-          {d.history.query}
-        </label>
-        <Input id="au-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={d.common.email} />
-        <Button type="submit" variant="secondary">
-          {d.history.apply}
-        </Button>
-      </form>
-      {err ? <ErrorBox error={err} /> : null}
-      <Panel>
-        {!list.data ? (
-          list.error ? <ErrorBox error={list.error} onRetry={list.reload} /> : <LoadingBlock rows={5} />
-        ) : (
-          <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{d.common.email}</Th>
-                  <Th>{d.common.status}</Th>
-                  <Th>{d.common.created}</Th>
-                  <Th>{d.admin.lastLogin}</Th>
-                  <Th>{d.dashboard.scans}</Th>
-                  <Th>
-                    <span className="sr-only">{d.common.actions}</span>
-                  </Th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.data.items.map((u) => {
-                  const isAdmin = u.roles.includes("admin");
-                  const self = u.id === me?.user.id;
-                  return (
-                    <tr key={u.id}>
-                      <Td>
-                        <p className="font-medium">{u.email}</p>
-                        <p className="flex flex-wrap gap-1 text-xs text-muted">
-                          {u.roles.map((r) => (
-                            <span key={r}>{r}</span>
-                          ))}
-                          {u.is_demo ? <Badge>demo</Badge> : null}
-                        </p>
-                      </Td>
-                      <Td>
-                        <Badge tone={u.is_active ? "ok" : "warn"}>{u.is_active ? d.admin.active : d.admin.disable}</Badge>
-                      </Td>
-                      <Td className="whitespace-nowrap text-muted">{date(u.created_at)}</Td>
-                      <Td className="whitespace-nowrap text-muted">{u.last_login_at ? date(u.last_login_at, true) : "—"}</Td>
-                      <Td className="tabular-nums">{num(u.scan_count)}</Td>
-                      <Td className="whitespace-nowrap text-right">
-                        {!self ? (
-                          <div className="flex justify-end gap-2">
-                            <Button size="sm" variant="secondary" onClick={() => patch(u.id, { is_active: !u.is_active })}>
-                              {u.is_active ? d.admin.disable : d.admin.enable}
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => patch(u.id, { admin: !isAdmin })}>
-                              {isAdmin ? d.admin.removeAdmin : d.admin.makeAdmin}
-                            </Button>
-                          </div>
-                        ) : null}
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-            <Pager page={page} pageSize={list.data.page_size} total={list.data.total} onPage={setPage} />
-          </>
-        )}
-      </Panel>
-    </div>
-  );
+  return <code className="block max-w-[28rem] truncate text-sm text-muted" title={s}>{s}</code>;
 }
 
 /** Generic read-only paged table for admin lists. */
@@ -883,7 +710,7 @@ function AdminAudit() {
         <label htmlFor="aa-q" className="sr-only">
           {d.admin.filterAction}
         </label>
-        <Input id="aa-q" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={d.admin.filterAction} />
+        <Input id="aa-q" name="action" type="search" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`${d.admin.filterAction}…`} />
         <Button type="submit" variant="secondary">
           {d.history.apply}
         </Button>
@@ -893,7 +720,7 @@ function AdminAudit() {
         extraQuery={action ? { action } : undefined}
         columns={[
           { key: "created_at", label: d.common.date, render: (r) => date(String(r.created_at), true) },
-          { key: "action", label: d.admin.action, render: (r) => <code className="text-xs">{String(r.action)}</code> },
+          { key: "action", label: d.admin.action, render: (r) => <code className="text-sm">{String(r.action)}</code> },
           { key: "actor_email", label: d.admin.actor, render: (r) => String(r.actor_email ?? r.actor_type ?? "—") },
           { key: "target_type", label: d.admin.target, render: (r) => `${r.target_type ?? "—"}${r.target_id ? ` ${String(r.target_id).slice(0, 8)}` : ""}` },
           { key: "meta", label: "meta", render: (r) => <JsonCell value={r.meta} /> },
@@ -938,7 +765,7 @@ function AdminIndicators() {
                 <tr key={i.code}>
                   <Td>
                     <p className="font-medium">{i.title_i18n[locale] ?? i.title_i18n.en ?? i.code}</p>
-                    <p className="text-xs text-muted">
+                    <p className="text-sm text-muted">
                       <code>{i.code}</code>, {i.category}
                     </p>
                   </Td>
@@ -1024,7 +851,7 @@ function SettingEditor({ s, onSaved }: { s: { key: string; value: unknown; descr
       <PanelHeader title={s.key} sub={s.description} />
       <form onSubmit={save} className="space-y-3 p-5">
         <Field label={d.admin.value} htmlFor={`set-${s.key}`} error={invalid ? d.admin.invalidJson : undefined}>
-          <Textarea id={`set-${s.key}`} rows={Math.min(12, text.split("\n").length + 1)} className="font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+          <Textarea id={`set-${s.key}`} rows={Math.min(12, text.split("\n").length + 1)} className="font-mono text-sm" value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
         </Field>
         {err ? <ErrorBox error={err} /> : null}
         <div className="flex items-center gap-3">
@@ -1108,11 +935,11 @@ function AdminModels() {
                     <p className="font-medium">
                       {m.name} <span className="text-muted">{m.version}</span>
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="text-sm text-muted">
                       {m.task}, {m.algorithm}
                     </p>
                   </Td>
-                  <Td className="text-xs text-muted">{pick(m.metrics) || <JsonCell value={m.metrics} />}</Td>
+                  <Td className="text-sm text-muted">{pick(m.metrics) || <JsonCell value={m.metrics} />}</Td>
                   <Td className="whitespace-nowrap text-muted">{m.trained_at ? date(m.trained_at) : "—"}</Td>
                   <Td>
                     {m.is_active ? (
@@ -1150,17 +977,21 @@ function AdminPlans() {
   return (
     <div className="space-y-4">
       {err ? <ErrorBox error={err} /> : null}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {list.error ? <ErrorBox error={list.error} onRetry={list.reload} /> : null}
+      <Panel className="divide-y divide-line">
         {!list.data ? (
-          <LoadingBlock rows={3} />
+          list.error ? null : (
+            <LoadingBlock rows={3} />
+          )
         ) : (
           list.data.map((p) => (
-            <Panel key={p.code} className="space-y-4 p-5">
-              <div className="flex items-center justify-between">
-                <p className="font-semibold text-fg">{p.name}</p>
+            <div key={p.code} className="grid gap-x-10 gap-y-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+              <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-lg font-semibold text-fg">{p.name}</h2>
                 <Badge tone={p.is_active ? "ok" : "warn"}>{p.is_active ? d.admin.active : d.admin.disable}</Badge>
               </div>
-              <p className="font-display text-2xl font-semibold tabular-nums">{kzt(p.price_kzt)}</p>
+              <p className="text-2xl font-semibold tabular-nums text-fg">{kzt(p.price_kzt)}</p>
               {p.code !== "free" ? (
                 <form
                   className="flex items-end gap-2"
@@ -1171,65 +1002,60 @@ function AdminPlans() {
                   }}
                 >
                   <Field label={d.admin.price} htmlFor={`pp-${p.code}`}>
-                    <Input id={`pp-${p.code}`} type="number" min={0} step={1} className="w-32" value={prices[p.code] ?? String(p.price_kzt)} onChange={(e) => setPrices({ ...prices, [p.code]: e.target.value })} />
+                    <Input id={`pp-${p.code}`} type="number" inputMode="numeric" autoComplete="off" min={0} step={1} className="w-32" value={prices[p.code] ?? String(p.price_kzt)} onChange={(e) => setPrices({ ...prices, [p.code]: e.target.value })} />
                   </Field>
                   <Button type="submit" size="sm" variant="secondary">
                     {d.common.save}
                   </Button>
                 </form>
               ) : null}
-              <dl className="space-y-1 text-xs">
-                {Object.entries(p.entitlements).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3">
-                    <dt className="text-muted">{k}</dt>
-                    <dd className="truncate text-right text-fg">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
-                  </div>
-                ))}
-              </dl>
               {p.code !== "free" ? (
                 <Button size="sm" variant="ghost" onClick={() => patch(p.code, { is_active: !p.is_active })}>
                   {p.is_active ? d.admin.disable : d.admin.enable}
                 </Button>
               ) : null}
-            </Panel>
+              </div>
+              <dl className="space-y-1.5 text-sm">
+                {Object.entries(p.entitlements).map(([k, v]) => (
+                  <div key={k} className="grid grid-cols-2 gap-4">
+                    <dt className="text-muted [overflow-wrap:anywhere]">{k}</dt>
+                    <dd className="text-fg [overflow-wrap:anywhere]">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           ))
         )}
-      </div>
+      </Panel>
     </div>
   );
 }
 
+function tabFromHash(): AdminTab {
+  const h = (typeof window !== "undefined" ? window.location.hash.slice(1) : "") as AdminTab;
+  return ADMIN_TABS.includes(h) ? h : "overview";
+}
+
 export function AdminPage() {
   const { d, date, kzt } = useI18n();
-  // Rendered client-side only (inside AppShell, after the session loads), so the hash is readable.
-  const [tab, setTab] = useState<AdminTab>(() => {
-    const h = (typeof window !== "undefined" ? window.location.hash.slice(1) : "") as AdminTab;
-    return ADMIN_TABS.includes(h) ? h : "overview";
-  });
-  function choose(t: AdminTab) {
-    setTab(t);
-    history.replaceState(null, "", `#${t}`);
+  // Rendered client-side only (inside AdminGuard, after the session loads), so the hash is readable.
+  const [tab, setTab] = useState<AdminTab>(tabFromHash);
+  const [userQuery, setUserQuery] = useState("");
+  useEffect(() => {
+    const sync = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function choose(next: AdminTab, query = "") {
+    setTab(next);
+    setUserQuery(query);
+    history.replaceState(null, "", `#${next}`);
+    window.scrollTo(0, 0);
   }
   return (
-    <>
-      <PageHeader title={d.admin.title} intro={d.admin.note} />
-      <nav aria-label={d.admin.title} className="-mx-1 mb-5 flex gap-1 overflow-x-auto px-1 pb-1">
-        {ADMIN_TABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => choose(t)}
-            aria-current={tab === t ? "page" : undefined}
-            className={cx(
-              "h-9 shrink-0 rounded-lg px-3 text-sm font-medium transition",
-              tab === t ? "bg-accent-soft text-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
-            )}
-          >
-            {d.admin.tabs[t]}
-          </button>
-        ))}
-      </nav>
-      {tab === "overview" ? <AdminOverview /> : null}
-      {tab === "users" ? <AdminUsers /> : null}
+    <AdminShell tab={tab} onTab={choose}>
+      {tab === "overview" ? <AdminDashboard go={choose} /> : <PageHeader title={d.admin.tabs[tab]} intro={d.admin.note} />}
+      {tab === "users" ? <AdminPeople initialQuery={userQuery} /> : null}
       {tab === "orgs" ? (
         <AdminList<Record<string, unknown>>
           path="/admin/orgs"
@@ -1250,7 +1076,7 @@ export function AdminPage() {
             { key: "subject", label: d.admin.subject },
             { key: "status", label: d.common.status, render: (r) => <Badge tone={r.status === "active" ? "ok" : "neutral"}>{String(r.status)}</Badge> },
             { key: "current_period_end", label: d.admin.periodEnd, render: (r) => date(String(r.current_period_end)) },
-            { key: "cancel_at_period_end", label: d.billing.cancel, render: (r) => (r.cancel_at_period_end ? "✓" : "—") },
+            { key: "cancel_at_period_end", label: d.billing.cancel, render: (r) => (r.cancel_at_period_end ? d.common.yes : d.common.no) },
           ]}
         />
       ) : null}
@@ -1271,7 +1097,7 @@ export function AdminPage() {
       {tab === "settings" ? <AdminSettings /> : null}
       {tab === "models" ? <AdminModels /> : null}
       {tab === "plans" ? <AdminPlans /> : null}
-    </>
+    </AdminShell>
   );
 }
 

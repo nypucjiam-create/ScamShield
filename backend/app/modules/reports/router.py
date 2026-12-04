@@ -20,7 +20,7 @@ from app.core.db import get_db
 from app.core.deps import Principal, require_user
 from app.core.errors import AppError
 from app.core.timeutil import now_utc
-from app.models import Organization, Report
+from app.models import Organization, Report, Scan, ScanResult
 from app.modules.billing.entitlements import get_entitlements, require_feature
 from app.modules.dashboard.service import scope_filter, summary
 from app.modules.scans.service import get_scan
@@ -45,12 +45,14 @@ def _loc(principal: Principal, requested: str | None) -> str:
     return principal.user.locale if principal.user and principal.user.locale in ("kk", "ru", "en") else "ru"
 
 
-def _out(r: Report) -> dict[str, Any]:
+def _out(r: Report, scan: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
         "id": str(r.id),
         "kind": r.kind,
         "format": r.format,
         "title": r.title,
+        "locale": r.locale,
+        "scan": scan,
         "scan_id": str(r.scan_id) if r.scan_id else None,
         "organization_id": str(r.organization_id) if r.organization_id else None,
         "size_bytes": r.size_bytes,
@@ -103,6 +105,7 @@ async def scan_pdf(
         kind="scan_pdf",
         format="pdf",
         title=f"{scan.scan_type} {payload['risk_score']}/100 {created[:10]}",
+        locale=loc,
         file_path=path,
         size_bytes=size,
         expires_at=scan.expires_at,
@@ -137,7 +140,10 @@ async def org_summary(
     if org is None:
         raise AppError(404, "not_found", "organization not found")
     loc = _loc(principal, body.locale)
-    data = await summary(db, scope_filter(principal), days=body.days, include_recent=False)
+    since = now_utc() - timedelta(days=body.days)
+    data = await summary(
+        db, and_(scope_filter(principal), Scan.created_at >= since), days=body.days, include_recent=False
+    )
     for t in data.get("top_indicators", []):
         try:
             ind = get_indicator(t["code"])
@@ -152,6 +158,7 @@ async def org_summary(
         kind="org_summary_pdf",
         format="pdf",
         title=f"{org.name} - {body.days}d - {now_utc().date().isoformat()}",
+        locale=loc,
         file_path=path,
         size_bytes=size,
         expires_at=now_utc() + timedelta(days=ORG_REPORT_DAYS),
@@ -181,7 +188,25 @@ async def list_reports(
     rows = (
         (await db.execute(_scoped(principal).order_by(Report.created_at.desc()).limit(limit))).scalars().all()
     )
-    return {"items": [_out(r) for r in rows]}
+    # One query for the scans behind the listed reports, so the page can name each report plainly.
+    scan_ids = {r.scan_id for r in rows if r.scan_id}
+    info: dict[uuid.UUID, dict[str, Any]] = {}
+    if scan_ids:
+        q = (
+            select(
+                Scan.id, Scan.scan_type, Scan.input_excerpt, ScanResult.risk_score, ScanResult.risk_category
+            )
+            .outerjoin(ScanResult, ScanResult.scan_id == Scan.id)
+            .where(Scan.id.in_(scan_ids))
+        )
+        for sid, stype, excerpt, score, cat in (await db.execute(q)).all():
+            info[sid] = {
+                "scan_type": stype,
+                "excerpt": (excerpt or "")[:120],
+                "risk_score": score,
+                "risk_category": cat,
+            }
+    return {"items": [_out(r, info.get(r.scan_id) if r.scan_id else None) for r in rows]}
 
 
 @router.get("/{report_id}/download")

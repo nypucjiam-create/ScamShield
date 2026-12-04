@@ -195,6 +195,7 @@ async def test_admin_cannot_read_scan_content_and_mutations_are_audited(make_cli
     responses = []
     for path in (
         "/admin/stats",
+        "/admin/dashboard",
         "/admin/users",
         "/admin/orgs",
         "/admin/subscriptions",
@@ -248,6 +249,27 @@ async def test_admin_cannot_read_scan_content_and_mutations_are_audited(make_cli
     # restore global caches touched by this test
     await admin.put("/api/v1/admin/settings/risk_thresholds", json={"value": {"low": 20}})
     await admin.patch("/api/v1/admin/indicators/url_ip_host", json={"default_weight": 0.35})
+
+
+async def test_admin_dashboard_counts_and_role_filter(make_client):
+    user, admin = make_client(), make_client()
+    u = await register(user)
+    assert (await user.post("/api/v1/scans/message", json={"text": PHISH})).status_code in (200, 201)
+    a = await register(admin)
+    await make_admin(a["id"])
+    assert (await user.get("/api/v1/admin/dashboard")).status_code == 404  # hidden from ordinary users
+
+    body = (await admin.get("/api/v1/admin/dashboard", params={"days": 30})).json()
+    assert body["roles"] == {"admin": 1, "user": 1}
+    assert len(body["series"]) == 30
+    today = body["series"][-1]
+    assert (today["scans"], today["high_risk"], today["registrations"]) == (1, 1, 2)
+    assert (today["payments"], today["revenue_kzt"]) == (0, 0)
+    assert all(p["scans"] == 0 for p in body["series"][:-1])
+
+    for role, expected in (("admin", a["id"]), ("user", u["id"])):
+        items = (await admin.get("/api/v1/admin/users", params={"role": role})).json()["items"]
+        assert [i["id"] for i in items] == [expected]
 
 
 async def test_dashboard_matches_db(client):

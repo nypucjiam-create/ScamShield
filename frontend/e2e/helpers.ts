@@ -13,5 +13,6 @@ export async function register(page: Page, u: ReturnType<typeof testUser>) {
   await page.getByLabel("Password", { exact: true }).fill(u.password);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/en\/app(\/|$|\?)/);
+  // The first sign-up of a run lands on /en/app while the dev server is still compiling it: allow for that.
+  await expect(page).toHaveURL(/\/en\/app(\/|$|\?)/, { timeout: 30_000 });
 }

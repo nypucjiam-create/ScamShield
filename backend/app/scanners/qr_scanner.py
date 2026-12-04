@@ -1,4 +1,4 @@
-"""QR scanner: decode QR codes from an image with OpenCV. The payload is shown, NEVER opened."""
+"""QR scanner: decode QR codes from an image with OpenCV. A link is checked through SafeNet, never in a browser."""
 
 from __future__ import annotations
 
@@ -68,12 +68,11 @@ def safe_display(p: str, kind: str) -> str:
 
 async def analyze_qr(data: bytes, *, network: bool = True, locale: str = "en") -> Analysis:
     from app.scanners.message_scanner import analyze_message
-    from app.scanners.url_scanner import analyze_url
+    from app.scanners.url_scanner import analyze_url, looks_personal, parse_url
 
     img, fmt = load_image(data)
     a = Analysis()
     a.artifacts["image"] = {"format": fmt, "width": img.width, "height": img.height}
-    a.limit("qr_payload_not_opened")
     payloads = decode_qr(img)
     if not payloads:
         a.check("qr_decode", "error", "rule", detail="no QR code found")
@@ -88,11 +87,15 @@ async def analyze_qr(data: bytes, *, network: bool = True, locale: str = "en") -
         kind = classify_payload(p)
         shown.append({"type": kind, "payload": safe_display(p, kind)})
         if kind == "url":
-            sub, parsed = await analyze_url(p.strip(), network=network)
+            sub, _ = await analyze_url(p.strip(), network=network, fetch=not looks_personal(parse_url(p)))
             a.merge(sub)
+            if "http" not in sub.artifacts:
+                a.limit("qr_payload_not_opened")
             a.artifacts.update({k: v for k, v in sub.artifacts.items() if k not in a.artifacts})
             a.model_version = a.model_version or sub.model_version
-        elif kind == "wifi":
+            continue
+        a.limit("qr_payload_not_opened")
+        if kind == "wifi":
             a.add("qr_wifi_payload", 1.0, open_network=("t:nopass" in p.lower() or "t:;" in p.lower()))
         elif kind == "contact":
             a.add("qr_tel_sms_payload", 1.0, scheme=p.split(":", 1)[0].lower())

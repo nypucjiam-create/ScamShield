@@ -18,10 +18,10 @@ export function ActivityChart({ series }: { series: { date: string; scans: numbe
   const active = hover !== null ? series[hover] : null;
   return (
     <div>
-      <div className="mb-2 flex h-5 items-center gap-4 text-xs text-muted">
+      <div className="mb-3 flex min-h-6 flex-wrap items-center gap-x-4 text-sm text-muted">
         {active ? (
           <span className="tabular-nums text-fg">
-            {date(active.date)}: {active.scans} · {d.dashboard.highRisk.toLowerCase()} {active.high_risk ?? 0}
+            {date(active.date)}: {active.scans}, {d.dashboard.highRisk.toLowerCase()} {active.high_risk ?? 0}
           </span>
         ) : (
           <>
@@ -47,13 +47,22 @@ export function ActivityChart({ series }: { series: { date: string; scans: numbe
           return (
             <g key={s.date} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
               <rect x={x} y={0} width={bw} height={H} fill="transparent" />
-              <rect x={x} y={H - h} width={bw} height={h} rx={2} fill="var(--accent)" opacity={hover === i ? 0.75 : 0.45} />
-              {hr > 0 ? <rect x={x} y={H - hr} width={bw} height={hr} rx={2} fill="var(--risk-high)" /> : null}
+              <rect className="ss-grow-y" style={{ "--i": i } as React.CSSProperties} x={x} y={H - h} width={bw} height={h} rx={2} fill="var(--accent)" opacity={hover === i ? 0.75 : 0.45} />
+              {hr > 0 ? <rect className="ss-grow-y" style={{ "--i": i + 8 } as React.CSSProperties} x={x} y={H - hr} width={bw} height={hr} rx={2} fill="var(--risk-high)" /> : null}
             </g>
           );
         })}
       </svg>
-      <div className="mt-1 flex justify-between text-[11px] text-muted">
+      <ul className="sr-only">
+        {series
+          .filter((s) => s.scans > 0)
+          .map((s) => (
+            <li key={s.date}>
+              {date(s.date)}: {s.scans}, {d.dashboard.highRisk.toLowerCase()} {s.high_risk ?? 0}
+            </li>
+          ))}
+      </ul>
+      <div className="mt-1.5 flex justify-between text-sm text-muted">
         <span>{series[0] ? date(series[0].date) : ""}</span>
         <span>{series.length ? date(series[series.length - 1].date) : ""}</span>
       </div>
@@ -68,7 +77,7 @@ export function CategoryMix({ counts }: { counts: Record<RiskCategory, number> }
   const total = cats.reduce((a, c) => a + (counts[c] ?? 0), 0);
   return (
     <div>
-      <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-surface-2">
+      <div className="ss-grow-x flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-surface-2">
         {total
           ? cats.map((c) =>
               counts[c] ? <div key={c} className={RISK_BG[c]} style={{ width: `${(counts[c] / total) * 100}%` }} title={`${d.risk.categories[c]}: ${counts[c]}`} /> : null,
@@ -79,11 +88,11 @@ export function CategoryMix({ counts }: { counts: Record<RiskCategory, number> }
         {cats.map((c) => {
           const n = counts[c] ?? 0;
           return (
-            <li key={c} className={cx("grid grid-cols-[0.5rem_1fr_auto_3rem] items-center gap-2.5", n === 0 && "opacity-60")}>
-              <span className={cx("size-2 rounded-full", RISK_BG[c])} aria-hidden />
+            <li key={c} className="grid grid-cols-[0.75rem_1fr_auto_3rem] items-center gap-2.5">
+              <span className={cx("size-3 rounded-sm", RISK_BG[c])} aria-hidden />
               <span className="text-muted">{d.risk.categories[c]}</span>
               <span className="tabular-nums text-fg">{n}</span>
-              <span className="text-right text-xs tabular-nums text-muted">{total ? Math.round((n / total) * 100) : 0}%</span>
+              <span className="text-right tabular-nums text-muted">{total ? Math.round((n / total) * 100) : 0}%</span>
             </li>
           );
         })}
@@ -97,13 +106,13 @@ export function HBars({ rows }: { rows: { label: string; value: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="space-y-2.5">
-      {rows.map((r) => (
+      {rows.map((r, i) => (
         <li key={r.label} className="grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-3 text-sm">
           <span className="truncate text-muted" title={r.label}>
             {r.label}
           </span>
           <span className="h-2 overflow-hidden rounded-full bg-surface-2">
-            <span className="block h-full rounded-full bg-accent" style={{ width: `${(r.value / max) * 100}%` }} />
+            <span className="ss-grow-x block h-full rounded-full bg-accent" style={{ width: `${(r.value / max) * 100}%`, "--i": i } as React.CSSProperties} />
           </span>
           <span className="text-right tabular-nums text-fg">{r.value}</span>
         </li>

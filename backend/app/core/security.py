@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import secrets
@@ -32,6 +33,15 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
     return bool(ok and password_hash is not None)
+
+
+async def hash_password_async(password: str) -> str:
+    """argon2 takes ~0.5 s of CPU; run it off the event loop so other requests keep flowing."""
+    return await asyncio.to_thread(hash_password, password)
+
+
+async def verify_password_async(password: str, password_hash: str | None) -> bool:
+    return await asyncio.to_thread(verify_password, password, password_hash)
 
 
 def needs_rehash(password_hash: str) -> bool:

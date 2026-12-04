@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bell, Bot, FileText, History, Plus, Send, Trash2 } from "lucide-react";
+import { BarChart3, Bell, Bot, Download, FileText, History, Plus, Send, Trash2 } from "lucide-react";
 import {
   api,
   download,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import { fmt, LOCALE_LABELS, LOCALES, lookup, useI18n, type Locale } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { doneCue } from "./mood";
 import { ActivityChart, CategoryMix, HBars } from "./charts";
 import { SCAN_ICONS } from "./marketing";
 import { ScanForm } from "./scan-forms";
@@ -37,11 +38,11 @@ import {
   Pager,
   Panel,
   PanelHeader,
+  Segmented,
   Select,
   StatStrip,
   Table,
   Td,
-  Textarea,
   Th,
 } from "./ui";
 import { RiskBadge } from "./verdict";
@@ -75,6 +76,9 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   }, deps);
   return { data, error, loading, reload, setData };
 }
+
+const DELETE_BUTTON =
+  "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger";
 
 function humanCode(code: string): string {
   const s = code.replace(/[_.]+/g, " ").trim();
@@ -117,13 +121,13 @@ function RecentScans({ rows }: { rows: ScanRow[] }) {
         const Icon = SCAN_ICONS[r.scan_type];
         return (
           <li key={r.id}>
-            <Link href={href(`/app/scans/${r.id}`)} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
-              <Icon className="size-4 shrink-0 text-muted" aria-hidden />
+            <Link href={href(`/app/scans/${r.id}`)} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-surface-2">
+              <Icon className="size-5 shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-fg" title={r.input_excerpt || undefined}>
+                <span className="block truncate text-fg" title={r.input_excerpt || undefined}>
                   {r.input_excerpt || d.scanTypes[r.scan_type].name}
                 </span>
-                <span className="block truncate text-xs text-muted">
+                <span className="block truncate text-sm text-muted">
                   {d.scanTypes[r.scan_type].name}, {date(r.created_at, true)}
                 </span>
               </span>
@@ -133,6 +137,56 @@ function RecentScans({ rows }: { rows: ScanRow[] }) {
         );
       })}
     </ul>
+  );
+}
+
+/** The job people open the app for, on its first screen. */
+function QuickCheck({ onDone }: { onDone: () => void }) {
+  const { d } = useI18n();
+  const [type, setType] = useState<"url" | "message">("url");
+  const [shown, setShown] = useState<{ res: ScanResponse; sourceText: string } | null>(null);
+  if (shown) {
+    return (
+      <div className="space-y-4">
+        <ScanResultView
+          result={shown.res.result}
+          scanId={shown.res.id}
+          stored={shown.res.stored}
+          canDelete={!!shown.res.id}
+          excerpt={shown.res.input_excerpt}
+          sourceText={shown.sourceText}
+          onDeleted={() => {
+            setShown(null);
+            onDone();
+          }}
+        />
+        <Button variant="secondary" onClick={() => setShown(null)}>
+          {d.result.another}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <h2 className="flex min-h-11 items-center text-lg font-semibold text-fg">{d.dashboard.quick}</h2>
+      <Segmented
+        label={d.dashboard.quick}
+        value={type}
+        onChange={setType}
+        options={[
+          { value: "url", label: d.landing.tabUrl },
+          { value: "message", label: d.landing.tabMessage },
+        ]}
+      />
+      <ScanForm
+        key={type}
+        type={type}
+        onResult={(res, sourceText) => {
+          setShown({ res, sourceText });
+          onDone();
+        }}
+      />
+    </div>
   );
 }
 
@@ -148,36 +202,59 @@ export function DashboardPage() {
     <>
       <PageHeader
         title={t(d.dashboard.hello, { name })}
-        intro={org ? t(d.dashboard.orgScope, { org: org.name }) : t(d.dashboard.period, { n: 30 })}
-        action={<LinkButton href={href("/app/scan/url")}>{d.scan.title}</LinkButton>}
+        intro={
+          [
+            org ? t(d.dashboard.orgScope, { org: org.name }) : "",
+            s?.usage ? t(d.dashboard.usage, { used: s.usage.scans_today, limit: s.usage.daily_limit }) : "",
+          ]
+            .filter(Boolean)
+            .join(". ") || undefined
+        }
       />
+      <div className="mb-10 grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <section aria-label={d.dashboard.quick}>
+          <QuickCheck
+            onDone={() => {
+              void sum.reload();
+              void recent.reload();
+            }}
+          />
+        </section>
+        <section>
+          <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
+            <h2 className="text-lg font-semibold text-fg">{d.dashboard.recent}</h2>
+            <Link className="inline-flex min-h-11 items-center text-accent underline underline-offset-4" href={href("/app/scans")}>
+              {d.nav.history}
+            </Link>
+          </div>
+          {recent.error ? (
+            <div className="pt-4">
+              <ErrorBox error={recent.error} onRetry={recent.reload} />
+            </div>
+          ) : !recent.data ? (
+            <LoadingBlock rows={3} />
+          ) : recent.data.items.length ? (
+            <RecentScans rows={recent.data.items} />
+          ) : (
+            <div className="py-5">
+              <p className="font-semibold text-fg">{d.dashboard.emptyTitle}</p>
+              <p className="mt-1 max-w-[50ch] text-muted">{d.dashboard.emptyText}</p>
+            </div>
+          )}
+        </section>
+      </div>
       {sum.error ? <ErrorBox error={sum.error} onRetry={sum.reload} /> : null}
       {sum.loading && !s ? (
-        <Panel>
-          <LoadingBlock rows={5} />
-        </Panel>
+        <LoadingBlock rows={5} />
       ) : s ? (
-        s.totals.scans === 0 ? (
-          <Panel>
-            <EmptyState
-              icon={<History className="size-5" aria-hidden />}
-              title={d.dashboard.emptyTitle}
-              text={d.dashboard.emptyText}
-              action={<LinkButton href={href("/app/scan/url")}>{d.scan.title}</LinkButton>}
-            />
-          </Panel>
-        ) : (
+        s.totals.scans === 0 ? null : (
           <div className="space-y-5">
             <StatStrip
               items={[
                 { label: d.dashboard.scans, value: num(s.totals.scans), sub: t(d.dashboard.period, { n: s.period_days }) },
                 { label: d.dashboard.highRisk, value: num(s.totals.high_risk) },
                 { label: d.dashboard.avgScore, value: s.totals.avg_score === null ? "—" : Math.round(s.totals.avg_score) },
-                {
-                  label: d.dashboard.last7,
-                  value: num(s.totals.last_7_days),
-                  sub: s.usage ? t(d.dashboard.usage, { used: s.usage.scans_today, limit: s.usage.daily_limit }) : undefined,
-                },
+                { label: d.dashboard.last7, value: num(s.totals.last_7_days) },
               ]}
             />
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -194,7 +271,7 @@ export function DashboardPage() {
                 </div>
               </Panel>
             </div>
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               <Panel>
                 <PanelHeader title={d.dashboard.byType} />
                 <div className="p-5">
@@ -215,17 +292,6 @@ export function DashboardPage() {
                   {s.top_indicators.length === 0 ? <li className="px-5 py-4 text-sm text-muted">{d.common.none}</li> : null}
                 </ul>
               </Panel>
-              <Panel>
-                <PanelHeader
-                  title={d.dashboard.recent}
-                  action={
-                    <Link className="text-sm text-accent hover:underline" href={href("/app/scans")}>
-                      {d.nav.history}
-                    </Link>
-                  }
-                />
-                {recent.data ? <RecentScans rows={recent.data.items} /> : <LoadingBlock rows={3} />}
-              </Panel>
             </div>
           </div>
         )
@@ -238,11 +304,11 @@ export function DashboardPage() {
 
 export function ScanPage({ type }: { type: ScanType }) {
   const { d, href } = useI18n();
-  const [res, setRes] = useState<ScanResponse | null>(null);
+  const [shown, setShown] = useState<{ res: ScanResponse; sourceText: string } | null>(null);
   return (
     <>
       <PageHeader title={d.scan.title} intro={d.scan.intro} />
-      <nav aria-label={d.scan.title} className="mb-5 flex flex-wrap gap-2">
+      <nav aria-label={d.scan.title} className="mb-8 grid grid-cols-2 gap-x-6 border-b border-line sm:flex sm:flex-wrap">
         {SCAN_TYPES.map((tp) => {
           const Icon = SCAN_ICONS[tp];
           const active = tp === type;
@@ -252,29 +318,37 @@ export function ScanPage({ type }: { type: ScanType }) {
               href={href(`/app/scan/${tp}`)}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition",
-                active ? "border-accent bg-accent-soft text-fg" : "border-line bg-surface text-muted hover:text-fg",
+                "-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 font-medium transition-colors",
+                active ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg",
               )}
             >
-              <Icon className="size-4" aria-hidden />
+              <Icon className={cx("size-5", active && "text-accent")} aria-hidden />
               {d.scanTypes[tp].name}
             </Link>
           );
         })}
       </nav>
-      {res ? (
+      {shown ? (
         <div className="space-y-4">
-          <ScanResultView result={res.result} scanId={res.id} stored={res.stored} canDelete={!!res.id} excerpt={res.input_excerpt} onDeleted={() => setRes(null)} />
-          <Button variant="secondary" onClick={() => setRes(null)}>
+          <ScanResultView
+            result={shown.res.result}
+            scanId={shown.res.id}
+            stored={shown.res.stored}
+            canDelete={!!shown.res.id}
+            excerpt={shown.res.input_excerpt}
+            sourceText={shown.sourceText}
+            onDeleted={() => setShown(null)}
+          />
+          <Button variant="secondary" onClick={() => setShown(null)}>
             {d.result.another}
           </Button>
         </div>
       ) : (
-        <Panel className="p-5 sm:p-6">
-          <h2 className="font-semibold text-fg">{d.scanTypes[type].long}</h2>
-          <p className="mb-5 mt-1 text-sm text-muted">{d.scanTypes[type].text}</p>
-          <ScanForm type={type} onResult={setRes} />
-        </Panel>
+        <section className="max-w-3xl">
+          <h2 className="text-xl font-semibold text-fg">{d.scanTypes[type].long}</h2>
+          <p className="mb-6 mt-1 max-w-[65ch] text-muted">{d.scanTypes[type].text}</p>
+          <ScanForm type={type} onResult={(res, sourceText) => setShown({ res, sourceText })} />
+        </section>
       )}
     </>
   );
@@ -332,9 +406,9 @@ export function ScansPage() {
           </Button>
         }
       />
-      <Panel className="mb-5">
+      <div className="mb-8">
         <form
-          className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6"
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6"
           onSubmit={(e) => {
             e.preventDefault();
             setPage(1);
@@ -343,7 +417,7 @@ export function ScansPage() {
         >
           <div className="lg:col-span-2">
             <Field label={d.history.query} htmlFor="h-q">
-              <Input id="h-q" type="search" value={draft.q} onChange={set("q")} maxLength={100} />
+              <Input id="h-q" name="q" type="search" autoComplete="off" value={draft.q} onChange={set("q")} maxLength={100} />
             </Field>
           </div>
           <Field label={d.history.type} htmlFor="h-type">
@@ -389,8 +463,12 @@ export function ScansPage() {
             ) : null}
           </div>
         </form>
-      </Panel>
-      {actionErr ? <ErrorBox error={actionErr} /> : null}
+      </div>
+      {actionErr ? (
+        <div className="mb-5">
+          <ErrorBox error={actionErr} />
+        </div>
+      ) : null}
       <Panel>
         {list.error ? (
           <div className="p-4">
@@ -407,7 +485,7 @@ export function ScansPage() {
           />
         ) : list.data ? (
           <>
-            <Table>
+            <Table className="hidden md:block">
               <thead>
                 <tr>
                   <Th>{d.history.input}</Th>
@@ -426,10 +504,15 @@ export function ScansPage() {
                       <Link href={href(`/app/scans/${r.id}`)} className="block truncate font-medium text-fg hover:text-accent">
                         {r.input_excerpt || "—"}
                       </Link>
-                      <span className="mt-0.5 flex flex-wrap gap-1.5 text-xs text-muted">
-                        {r.top_indicators.slice(0, 2).map((i) => (
-                          <span key={i.code}>{i.title}</span>
-                        ))}
+                      <span className="mt-0.5 flex flex-wrap gap-1.5 text-sm text-muted">
+                        {r.top_indicators.length ? (
+                          <span>
+                            {r.top_indicators
+                              .slice(0, 2)
+                              .map((i) => i.title)
+                              .join("; ")}
+                          </span>
+                        ) : null}
                         {r.via_api ? <Badge>{d.history.viaApi}</Badge> : null}
                         {!r.mine ? <Badge>{d.history.member}</Badge> : null}
                       </span>
@@ -440,13 +523,13 @@ export function ScansPage() {
                     </Td>
                     <Td className="whitespace-nowrap text-muted">
                       {date(r.created_at, true)}
-                      {r.expires_at ? <span className="block text-xs">{t(d.history.expires, { d: date(r.expires_at) })}</span> : null}
+                      {r.expires_at ? <span className="block text-sm">{t(d.history.expires, { d: date(r.expires_at) })}</span> : null}
                     </Td>
                     <Td className="text-right">
                       {r.mine ? (
                         <button
                           onClick={() => setToDelete(r.id)}
-                          className="rounded-md p-2 text-muted hover:bg-danger-soft hover:text-danger"
+                          className={DELETE_BUTTON}
                           aria-label={d.result.deleteScan}
                         >
                           <Trash2 className="size-4" aria-hidden />
@@ -457,6 +540,28 @@ export function ScansPage() {
                 ))}
               </tbody>
             </Table>
+            <ul className="divide-y divide-line md:hidden">
+              {list.data.items.map((r) => (
+                <li key={r.id} className="flex items-start gap-2 px-4 py-4">
+                  <Link href={href(`/app/scans/${r.id}`)} className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-fg">{r.input_excerpt || d.scanTypes[r.scan_type].name}</span>
+                    <span className="mt-0.5 block text-sm text-muted">
+                      {d.scanTypes[r.scan_type].name}, {date(r.created_at, true)}
+                    </span>
+                    <span className="mt-2 flex flex-wrap items-center gap-2">
+                      <RiskBadge category={r.risk_category} score={r.risk_score} />
+                      {r.via_api ? <Badge>{d.history.viaApi}</Badge> : null}
+                      {!r.mine ? <Badge>{d.history.member}</Badge> : null}
+                    </span>
+                  </Link>
+                  {r.mine ? (
+                    <button onClick={() => setToDelete(r.id)} className={DELETE_BUTTON} aria-label={d.result.deleteScan}>
+                      <Trash2 className="size-5" aria-hidden />
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
             <Pager page={page} pageSize={list.data.page_size} total={list.data.total} onPage={setPage} />
           </>
         ) : null}
@@ -492,11 +597,14 @@ export function ScanDetailPage({ id }: { id: string }) {
   const scan = useLoad(() => api<ScanDetail>(`/scans/${id}`, { query: { locale } }), [id, locale, orgId]);
   return (
     <>
-      <div className="mb-4">
-        <Link href={href("/app/scans")} className="text-sm text-accent hover:underline">
-          {d.nav.history}
-        </Link>
-      </div>
+      <PageHeader
+        title={d.result.title}
+        action={
+          <Link href={href("/app/scans")} className="inline-flex min-h-11 items-center text-accent underline underline-offset-4">
+            {d.nav.history}
+          </Link>
+        }
+      />
       {scan.error ? (
         <Panel>
           <EmptyState title={d.result.notFound} action={<LinkButton href={href("/app/scans")}>{d.nav.history}</LinkButton>} />
@@ -600,7 +708,7 @@ export function NotificationsPage() {
                         {!n.read_at ? <span className="sr-only">{d.notifications.unread}: </span> : null}
                         {title(n)}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted">{date(n.created_at, true)}</p>
+                      <p className="mt-0.5 text-sm text-muted">{date(n.created_at, true)}</p>
                     </div>
                     <div className="flex shrink-0 gap-2">
                       {link ? (
@@ -638,13 +746,16 @@ type Report = {
   size_bytes: number;
   created_at: string;
   expires_at: string | null;
+  locale: Locale | null;
+  scan: { scan_type: ScanType; excerpt: string; risk_score: number | null; risk_category: RiskCategory | null } | null;
 };
 
 export function ReportsPage() {
-  const { d, href, date, locale, num } = useI18n();
+  const { d, t, href, date, locale, num } = useI18n();
   const { me, org, orgId } = useSession();
   const list = useLoad(() => api<{ items: Report[] }>("/reports"), [orgId]);
   const [days, setDays] = useState(30);
+  const [lang, setLang] = useState<Locale>(locale);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const [toDelete, setToDelete] = useState<string | null>(null);
@@ -655,7 +766,7 @@ export function ReportsPage() {
     setBusy(true);
     setErr(null);
     try {
-      await api("/reports/org/summary", { method: "POST", body: { days, locale } });
+      await api("/reports/org/summary", { method: "POST", body: { days, locale: lang } });
       await list.reload();
     } catch (e2) {
       setErr(e2);
@@ -688,7 +799,16 @@ export function ReportsPage() {
             {orgReports ? (
               <form onSubmit={createSummary} className="flex flex-wrap items-end gap-3">
                 <Field label={d.reports.days} htmlFor="rp-days">
-                  <Input id="rp-days" type="number" min={7} max={365} value={days} onChange={(e) => setDays(Number(e.target.value) || 30)} className="w-32" />
+                  <Input id="rp-days" name="days" type="number" inputMode="numeric" min={7} max={365} value={days} onChange={(e) => setDays(Number(e.target.value) || 30)} className="w-32" />
+                </Field>
+                <Field label={d.reports.pdfLang} htmlFor="rp-lang">
+                  <Select id="rp-lang" value={lang} onChange={(e) => setLang(e.target.value as Locale)} className="w-40">
+                    {LOCALES.map((l) => (
+                      <option key={l} value={l}>
+                        {LOCALE_LABELS[l]}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
                 <Button type="submit" loading={busy}>
                   {d.reports.create}
@@ -716,42 +836,54 @@ export function ReportsPage() {
         ) : list.data.items.length === 0 ? (
           <EmptyState icon={<FileText className="size-5" aria-hidden />} title={d.reports.emptyTitle} text={d.reports.emptyText} />
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>{d.common.name}</Th>
-                <Th>{d.common.created}</Th>
-                <Th>{d.reports.expires}</Th>
-                <Th>{d.reports.size}</Th>
-                <Th>
-                  <span className="sr-only">{d.common.actions}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.items.map((r) => (
-                <tr key={r.id}>
-                  <Td>
-                    <p className="font-medium">{(d.reports.kinds as Record<string, string>)[r.kind] ?? (d.reports.kinds as Record<string, string>)[r.kind.replace(/_pdf$/, "")] ?? r.kind}</p>
-                    <p className="text-xs text-muted">{r.title}</p>
-                  </Td>
-                  <Td className="whitespace-nowrap text-muted">{date(r.created_at, true)}</Td>
-                  <Td className="whitespace-nowrap text-muted">{date(r.expires_at)}</Td>
-                  <Td className="whitespace-nowrap tabular-nums text-muted">{num(Math.max(1, Math.round(r.size_bytes / 1024)))} KB</Td>
-                  <Td className="whitespace-nowrap text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button size="sm" variant="secondary" onClick={() => download(`/reports/${r.id}/download`, `scamshield-${r.id.slice(0, 8)}.pdf`).catch(setErr)}>
-                        {d.common.download}
-                      </Button>
-                      <button onClick={() => setToDelete(r.id)} className="rounded-md p-2 text-muted hover:bg-danger-soft hover:text-danger" aria-label={d.common.delete}>
-                        <Trash2 className="size-4" aria-hidden />
-                      </button>
-                    </div>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <ul className="divide-y divide-line">
+            {list.data.items.map((r) => {
+              const kinds = d.reports.kinds as Record<string, string>;
+              const kind = kinds[r.kind] ?? kinds[r.kind.replace(/_pdf$/, "")] ?? r.kind;
+              const Icon = r.scan ? SCAN_ICONS[r.scan.scan_type] ?? FileText : BarChart3;
+              const days = /- (\d+)d -/.exec(r.title)?.[1];
+              const name = r.scan ? r.scan.excerpt || d.scanTypes[r.scan.scan_type].long : r.title.split(" - ")[0];
+              const meta = [
+                r.scan ? d.scanTypes[r.scan.scan_type].long : days ? `${d.reports.period}: ${t(d.result.page.days, { n: days })}` : null,
+                r.locale ? LOCALE_LABELS[r.locale] : null,
+                date(r.created_at, true),
+                `${num(Math.max(1, Math.round(r.size_bytes / 1024)))} KB`,
+              ].filter(Boolean);
+              return (
+                <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent" aria-hidden>
+                    <Icon className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="text-sm text-muted">{kind}</p>
+                    {r.scan_id ? (
+                      <Link href={href(`/app/scans/${r.scan_id}`)} className="block truncate font-medium text-fg hover:text-accent" title={name}>
+                        {name}
+                      </Link>
+                    ) : (
+                      <p className="truncate font-medium text-fg" title={name}>
+                        {name}
+                      </p>
+                    )}
+                    <p className="mt-0.5 text-sm text-muted">{meta.join(" · ")}</p>
+                  </div>
+                  {r.scan?.risk_category ? (
+                    <RiskBadge category={r.scan.risk_category} score={r.scan.risk_score ?? undefined} className="shrink-0" />
+                  ) : null}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => download(`/reports/${r.id}/download`, `scamshield-${r.id.slice(0, 8)}.pdf`).catch(setErr)}>
+                      <Download className="size-4" aria-hidden />
+                      {d.common.download}
+                    </Button>
+                    <button onClick={() => setToDelete(r.id)} className={DELETE_BUTTON} aria-label={`${d.common.delete}: ${name}`}>
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  </div>
+                  {r.expires_at ? <p className="w-full pl-14 text-xs text-muted">{d.reports.expires}: {date(r.expires_at)}</p> : null}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </Panel>
       <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} onConfirm={remove} busy={busy} title={d.common.delete} confirmLabel={d.common.delete} />
@@ -779,6 +911,8 @@ export function SettingsPage() {
   const [del, setDel] = useState({ password: "", confirm: "" });
   const [delBusy, setDelBusy] = useState(false);
   const [delErr, setDelErr] = useState<unknown>(null);
+  const [toRevoke, setToRevoke] = useState<string | null>(null);
+  const [revokeBusy, setRevokeBusy] = useState(false);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -814,12 +948,18 @@ export function SettingsPage() {
     }
   }
 
-  async function revoke(id: string) {
+  async function revoke() {
+    if (!toRevoke) return;
+    setRevokeBusy(true);
     try {
-      await api(`/users/me/sessions/${id}`, { method: "DELETE", personal: true });
+      await api(`/users/me/sessions/${toRevoke}`, { method: "DELETE", personal: true });
+      setToRevoke(null);
       await sessions.reload();
     } catch (e) {
+      setToRevoke(null);
       setPwErr(e);
+    } finally {
+      setRevokeBusy(false);
     }
   }
 
@@ -906,12 +1046,12 @@ export function SettingsPage() {
                 <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm text-fg">{s.user_agent || "—"}</p>
-                    <p className="text-xs text-muted">{t(d.settings.started, { d: date(s.created_at, true) })}</p>
+                    <p className="text-sm text-muted">{t(d.settings.started, { d: date(s.created_at, true) })}</p>
                   </div>
                   {s.current ? (
                     <Badge tone="accent">{d.settings.thisDevice}</Badge>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => revoke(s.id)}>
+                    <Button size="sm" variant="secondary" onClick={() => setToRevoke(s.id)}>
                       {d.settings.revoke}
                     </Button>
                   )}
@@ -939,6 +1079,15 @@ export function SettingsPage() {
           </form>
         </Panel>
       </div>
+      <ConfirmDialog
+        open={!!toRevoke}
+        onClose={() => setToRevoke(null)}
+        onConfirm={revoke}
+        busy={revokeBusy}
+        title={d.settings.revokeSessionTitle}
+        text={d.settings.revokeSessionText}
+        confirmLabel={d.settings.revoke}
+      />
     </>
   );
 }
@@ -1018,14 +1167,14 @@ export function BillingPage() {
       </Notice>
       {err ? <ErrorBox error={err} /> : null}
       {sub.error ? <ErrorBox error={sub.error} onRetry={sub.reload} /> : null}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <Panel>
           <PanelHeader title={d.billing.current} />
           {!s ? (
             <LoadingBlock rows={3} />
           ) : (
             <div className="space-y-3 p-5">
-              <p className="font-display text-2xl font-semibold text-fg">{s.plan.name}</p>
+              <p className="text-2xl font-semibold text-fg">{s.plan.name}</p>
               <p className="text-sm text-muted">{t(d.billing.usage, { used: s.usage.scans_today, limit: s.usage.daily_limit })}</p>
               {s.subscription ? (
                 <>
@@ -1100,7 +1249,7 @@ export function BillingPage() {
                     <Badge tone={p.status === "succeeded" ? "ok" : p.status === "failed" ? "danger" : "neutral"}>
                       {(d.billing.pstatus as Record<string, string>)[p.status] ?? p.status}
                     </Badge>
-                    {p.provider === "sandbox" ? <span className="ml-2 text-xs text-muted">{d.common.sandbox}</span> : null}
+                    {p.provider === "sandbox" ? <span className="ml-2 text-sm text-muted">{d.common.sandbox}</span> : null}
                   </Td>
                 </tr>
               ))}
@@ -1117,104 +1266,6 @@ export function BillingPage() {
         text={s?.subscription ? t(d.billing.cancelConfirm, { d: date(s.subscription.current_period_end) }) : undefined}
       />
     </>
-  );
-}
-
-type PaySession = {
-  session_id: string;
-  status: "open" | "succeeded" | "failed" | "expired" | string;
-  plan: string;
-  plan_name: string;
-  amount_kzt: number;
-  currency: string;
-  organization: { id: string; name: string } | string | null;
-  failure_reason: string | null;
-  sandbox: boolean;
-};
-
-/** The backend keeps a payment "pending" (or "created") until the signed webhook settles it. */
-const isOpen = (status: string) => status === "pending" || status === "created" || status === "open";
-
-export function CheckoutPage({ sessionId }: { sessionId: string }) {
-  const { d, t, href, kzt } = useI18n();
-  const { refresh } = useSession();
-  const ps = useLoad(() => api<PaySession>(`/sandbox-pay/sessions/${sessionId}`, { personal: true }), [sessionId]);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<unknown>(null);
-
-  async function complete(outcome: "success" | "failure") {
-    setBusy(true);
-    setErr(null);
-    try {
-      await api(`/sandbox-pay/sessions/${sessionId}/complete`, { method: "POST", body: { outcome }, personal: true });
-      // The webhook is processed asynchronously; poll briefly for the final status.
-      for (let i = 0; i < 10; i++) {
-        const s = await api<PaySession>(`/sandbox-pay/sessions/${sessionId}`, { personal: true });
-        ps.setData(s);
-        if (!isOpen(s.status)) break;
-        await new Promise((r) => setTimeout(r, 600));
-      }
-      await refresh();
-    } catch (e) {
-      setErr(e);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const s = ps.data;
-  const orgName = s && s.organization ? (typeof s.organization === "string" ? s.organization : s.organization.name) : null;
-
-  return (
-    <div className="mx-auto max-w-lg">
-      <Panel className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-warn/40 bg-warn/10 px-5 py-3">
-          <p className="font-semibold text-fg">{d.billing.checkoutTitle}</p>
-          <Badge tone="warn">{d.common.sandbox}</Badge>
-        </div>
-        <div className="space-y-5 p-5">
-          {ps.error ? (
-            <ErrorBox error={ps.error} onRetry={ps.reload} />
-          ) : !s ? (
-            <LoadingBlock rows={3} />
-          ) : (
-            <>
-              <div>
-                <p className="text-sm text-muted">{t(d.billing.payFor, { plan: s.plan_name })}</p>
-                {orgName ? <p className="text-sm text-muted">{orgName}</p> : null}
-                <p className="mt-1 font-display text-3xl font-semibold tabular-nums text-fg">{kzt(s.amount_kzt)}</p>
-                <p className="mt-2 text-sm text-muted">{isOpen(s.status) ? d.billing.sessionStatus.open : ((d.billing.sessionStatus as Record<string, string>)[s.status] ?? s.status)}</p>
-              </div>
-              {isOpen(s.status) ? (
-                <>
-                  <p className="text-sm text-muted">{d.billing.checkoutText}</p>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button onClick={() => complete("success")} loading={busy}>
-                      {busy ? d.billing.processing : d.billing.simulateSuccess}
-                    </Button>
-                    <Button variant="secondary" onClick={() => complete("failure")} disabled={busy}>
-                      {d.billing.simulateFailure}
-                    </Button>
-                  </div>
-                </>
-              ) : s.status === "succeeded" ? (
-                <Notice tone="info" title={d.billing.successTitle}>
-                  {t(d.billing.successText, { plan: s.plan_name })}
-                </Notice>
-              ) : (
-                <Notice tone="warn" title={d.billing.failedTitle}>
-                  {d.billing.failedText}
-                </Notice>
-              )}
-              {err ? <ErrorBox error={err} /> : null}
-              <LinkButton href={href("/app/billing")} variant="ghost">
-                {d.billing.toBilling}
-              </LinkButton>
-            </>
-          )}
-        </div>
-      </Panel>
-    </div>
   );
 }
 
@@ -1238,6 +1289,15 @@ export function AssistantPage() {
   const [toDelete, setToDelete] = useState<string | null>(null);
   const started = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
+
+  // A typed but unsent question is lost on reload or tab close, so the browser asks first.
+  const dirty = text.trim().length > 0;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const open = useCallback(async (id: string) => {
     setActive(id);
@@ -1283,6 +1343,7 @@ export function AssistantPage() {
     const content = text.trim();
     if (!content) return;
     setBusy(true);
+    const started = performance.now();
     setErr(null);
     try {
       let cid = active;
@@ -1296,12 +1357,14 @@ export function AssistantPage() {
         body: { content, locale },
         personal: true,
       });
+      doneCue("ok", started);
       setMessages((m) => [...m, out.user_message, out.message]);
       setMode(out.mode);
       setLeft(Math.max(0, out.quota.limit - out.quota.used));
       setText("");
       void convs.reload();
     } catch (e2) {
+      doneCue("error", started);
       setErr(e2);
     } finally {
       setBusy(false);
@@ -1354,9 +1417,9 @@ export function AssistantPage() {
                       )}
                     >
                       <span className="block truncate">{c.title || d.assistant.newChat}</span>
-                      <span className="text-xs text-muted">{date(c.updated_at)}</span>
+                      <span className="text-sm text-muted">{date(c.updated_at)}</span>
                     </button>
-                    <button onClick={() => setToDelete(c.id)} className="rounded-md p-2 text-muted opacity-60 hover:text-danger group-hover:opacity-100" aria-label={d.assistant.deleteChat}>
+                    <button onClick={() => setToDelete(c.id)} className={DELETE_BUTTON} aria-label={d.assistant.deleteChat}>
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>
                   </li>
@@ -1372,25 +1435,25 @@ export function AssistantPage() {
           ) : null}
           <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
             {messages.length === 0 ? (
-              <EmptyState icon={<Bot className="size-5" aria-hidden />} title={d.assistant.start} text={d.assistant.disclaimer} />
+              <EmptyState icon={<Bot className="size-5" aria-hidden />} title={d.assistant.start} text={d.assistant.placeholder} />
             ) : (
               messages.map((m) => (
                 <div key={m.id} className={cx("flex", m.role === "user" ? "justify-end" : "justify-start")}>
                   <div
                     className={cx(
-                      "max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]",
+                      "max-w-[min(85%,65ch)] rounded-lg px-4 py-3 leading-relaxed [overflow-wrap:anywhere]",
                       m.role === "user" ? "bg-accent text-accent-ink" : "border border-line bg-surface-2 text-fg",
                     )}
                   >
                     <p className="whitespace-pre-wrap">{m.content}</p>
-                    {m.flagged_injection ? <p className="mt-2 text-xs text-warn">{d.assistant.injection}</p> : null}
+                    {m.flagged_injection ? <p className="mt-2 text-sm text-warn">{d.assistant.injection}</p> : null}
                     {m.role !== "user" && m.sources && m.sources.length ? (
-                      <p className="mt-2 text-xs text-muted">
+                      <p className="mt-2 text-sm text-muted">
                         {d.assistant.sources}: {m.sources.map((s) => s.title ?? s.slug ?? s.id).filter(Boolean).join(", ")}
                       </p>
                     ) : null}
                     {m.role !== "user" && m.provider ? (
-                      <p className="mt-1 text-xs text-muted">{m.provider === "knowledge_base" || m.provider === "none" ? d.assistant.kbMode : d.assistant.llmMode}</p>
+                      <p className="mt-1 text-sm text-muted">{m.provider === "knowledge_base" || m.provider === "none" ? d.assistant.kbMode : d.assistant.llmMode}</p>
                     ) : null}
                   </div>
                 </div>
@@ -1404,27 +1467,29 @@ export function AssistantPage() {
             <label htmlFor="as-text" className="sr-only">
               {d.assistant.placeholder}
             </label>
-            <div className="flex items-end gap-2">
-              <Textarea
+            <div className="flex items-end gap-2 rounded-[1.75rem] border border-field bg-surface p-1.5 pl-5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
+              <textarea
                 id="as-text"
+                name="message"
+                autoComplete="off"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={d.assistant.placeholder}
                 maxLength={4000}
-                className="min-h-12 flex-1"
-                rows={2}
+                rows={1}
+                className="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-fg outline-none placeholder:text-muted focus-visible:outline-none"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    (e.currentTarget.form as HTMLFormElement | null)?.requestSubmit();
+                    if (!busy) e.currentTarget.form?.requestSubmit();
                   }
                 }}
               />
-              <Button type="submit" loading={busy} aria-label={d.assistant.send} className="h-12">
-                <Send className="size-4" aria-hidden />
+              <Button type="submit" loading={busy} disabled={!text.trim()} aria-label={d.assistant.send} className="size-11 shrink-0 px-0!">
+                {busy ? null : <Send className="size-4" aria-hidden />}
               </Button>
             </div>
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               {d.assistant.disclaimer}
               {mode ? ` ${mode === "llm" ? d.assistant.llmMode : d.assistant.kbMode}.` : ""}
               {left !== null ? ` ${t(d.assistant.left, { n: left })}` : ""}

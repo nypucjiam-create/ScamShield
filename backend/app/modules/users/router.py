@@ -15,7 +15,7 @@ from app.core.audit import audit
 from app.core.db import get_db
 from app.core.deps import Principal, require_user
 from app.core.errors import AppError, not_found
-from app.core.security import hash_password, utcnow, validate_password_strength, verify_password
+from app.core.security import hash_password_async, utcnow, validate_password_strength, verify_password_async
 from app.models import (
     AIConversation,
     Notification,
@@ -91,7 +91,7 @@ async def change_password(
 ) -> dict[str, str]:
     user = principal.user
     assert user is not None
-    if not verify_password(body.current_password, user.password_hash):
+    if not await verify_password_async(body.current_password, user.password_hash):
         raise AppError(
             400,
             "invalid_current_password",
@@ -101,7 +101,7 @@ async def change_password(
     err = validate_password_strength(body.new_password)
     if err:
         raise AppError(422, err, "Password does not meet the requirements", extra={"field": "new_password"})
-    user.password_hash = hash_password(body.new_password)
+    user.password_hash = await hash_password_async(body.new_password)
     current = await db.get(Session, principal.session_id) if principal.session_id else None
     await revoke_all_sessions(db, user.id, except_family=current.family_id if current else None)
     audit(db, "user.password_changed", principal=principal, target_type="user", target_id=user.id)
@@ -162,7 +162,7 @@ async def delete_account(
     """Self-service deletion: personal data is removed or anonymised; audit trail keeps only ids."""
     user = principal.user
     assert user is not None
-    if not verify_password(body.password, user.password_hash):
+    if not await verify_password_async(body.password, user.password_hash):
         raise AppError(400, "invalid_current_password", "Password is incorrect", extra={"field": "password"})
     owned = (await db.execute(select(Organization.id).where(Organization.owner_id == user.id))).first()
     if owned is not None:

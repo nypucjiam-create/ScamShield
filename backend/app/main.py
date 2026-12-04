@@ -38,6 +38,7 @@ ROUTER_MODULES = [
     "app.modules.notifications.router",
     "app.modules.orgs.router",
     "app.modules.admin.router",
+    "app.modules.admin.insights",
     "app.modules.assistant.router",
     "app.modules.public.router",
 ]
@@ -49,7 +50,11 @@ async def _startup_load() -> None:
             await load_settings(db)
             try:
                 from app.risk.catalog import load_catalog
+                from app.risk.indicators import seed_indicators
 
+                # New indicators ship with the code; a scan that reports one must find its row.
+                await seed_indicators(db)
+                await db.commit()
                 await load_catalog(db)
             except ImportError:
                 pass

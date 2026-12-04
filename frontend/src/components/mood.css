@@ -1,0 +1,98 @@
+/* ------------------------------------------------ repainting the page
+   Registered colours can be animated, so the whole page drifts from one palette to the next. */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #e8eeec; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --surface-2 { syntax: "<color>"; inherits: true; initial-value: #f0f4f2; }
+@property --border { syntax: "<color>"; inherits: true; initial-value: #dbe4e1; }
+@property --border-strong { syntax: "<color>"; inherits: true; initial-value: #b3c2bd; }
+@property --field { syntax: "<color>"; inherits: true; initial-value: #7b8a86; }
+@property --text { syntax: "<color>"; inherits: true; initial-value: #0e1d1b; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #4f605c; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #0c4a45; }
+@property --accent-ink { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: #d4ece6; }
+@property --mark-danger { syntax: "<color>"; inherits: true; initial-value: #ffc4bc; }
+@property --mark-caution { syntax: "<color>"; inherits: true; initial-value: #ffd9a0; }
+@property --sh-dark { syntax: "<color>"; inherits: true; initial-value: #c6d3cf; }
+@property --sh-light { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --lav { syntax: "<color>"; inherits: true; initial-value: #bfe6dc; }
+@property --pink { syntax: "<color>"; inherits: true; initial-value: #fbe6b5; }
+
+.mood-swap :is(.nd, .adm, .ss-rail), html.mood-swap {
+  transition-property: --bg, --surface, --surface-2, --border, --border-strong, --field, --text, --muted, --accent, --accent-ink, --accent-soft, --mark-danger, --mark-caution, --sh-dark, --sh-light, --lav, --pink;
+  transition-duration: 620ms;
+  transition-timing-function: cubic-bezier(0.55, 0, 0.35, 1);
+}
+/* Letters cross over quickly while the ground passes the middle, so they are lost for a blink only. */
+.mood-swap :is(.nd, .adm, .ss-rail), html.mood-swap { transition-duration: 620ms, 620ms, 620ms, 620ms, 620ms, 620ms, 180ms, 180ms, 620ms, 180ms, 620ms; transition-delay: 0ms, 0ms, 0ms, 0ms, 0ms, 0ms, 200ms, 200ms, 0ms, 200ms, 0ms; }
+/* Everything else follows the tokens frame by frame instead of easing after them. */
+.mood-swap *:not(.nd, .adm, .ss-rail, .mood, .mood *, .ss-glide) { transition: none !important; }
+
+/* ------------------------------------------------ switch */
+.mood {
+  --h: 2.75rem;
+  --d: calc(var(--h) * 0.8);
+  --gap: calc(var(--h) * 0.1);
+  --step: calc(var(--h) * 0.85);
+  --edge: #8fcbbd;
+  --line: #13877a;
+  --knob: #ffffff;
+  position: relative; isolation: isolate; display: inline-flex; flex: none;
+  width: calc(var(--h) * 1.85); height: var(--h); border-radius: 999px; padding: 0 var(--gap);
+  box-shadow: inset 0 0 0 1.5px var(--edge), 0 0.35em 1em -0.35em rgb(12 74 69 / 0.35);
+  transition: box-shadow 620ms;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-theme="dark"] .mood { --edge: #2f5a53; --line: #9fdccf; --knob: var(--bg); }
+
+.mood-sm { --h: 2.25rem; }
+@media (max-width: 39.99rem) { .mood-auth { --h: 2.25rem; } }
+/* The small one keeps a finger-sized target. */
+.mood-sm .mood-stop::after { content: ""; position: absolute; inset: -0.25rem 0; }
+
+.mood-sky { position: absolute; inset: 1.5px; z-index: -2; border-radius: inherit; opacity: 0; transition: opacity 620ms cubic-bezier(0.55, 0, 0.35, 1); }
+.mood-sky[data-sky="light"] { background: linear-gradient(115deg, #e6f3ef 0%, #d4ece6 38%, #bfe6dc 100%); }
+.mood-sky[data-sky="dark"] { background: linear-gradient(115deg, #0b2a27 0%, #12403b 34%, #17574f 62%, #1d6b61 100%); }
+[data-theme="light"] .mood-sky[data-sky="light"], [data-theme="dark"] .mood-sky[data-sky="dark"] { opacity: 1; }
+
+.mood-slide { position: absolute; z-index: 1; pointer-events: none; top: var(--gap); left: var(--gap); width: var(--d); height: var(--d); transition: translate 620ms cubic-bezier(0.62, 0.02, 0.22, 1.06); }
+[data-theme="dark"] .mood-slide { translate: var(--step) 0; }
+.mood-knob {
+  display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--knob); overflow: hidden;
+  box-shadow: 0 0.2em 0.7em rgb(6 32 29 / 0.35); border: 1.5px solid transparent;
+  transition: background-color 620ms, border-color 620ms;
+}
+
+.mood-stop { position: relative; flex: 1; display: grid; place-items: center; cursor: pointer; border-radius: 999px; }
+.mood .mood-stop:focus-visible { outline: none; }
+.mood:has(.mood-stop:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mood-line { width: calc(var(--h) * 0.4); height: calc(var(--h) * 0.4); fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mood-stop .mood-line { opacity: 0.85; transition: opacity 260ms 380ms, scale 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 380ms, stroke 500ms; }
+.mood-stop:hover .mood-line { opacity: 1; scale: 1.14; transition-delay: 0ms; }
+.mood-stop:active .mood-line { scale: 0.9; transition-delay: 0ms; }
+[data-theme="light"] .mood-stop:nth-of-type(1) .mood-line, [data-theme="dark"] .mood-stop:nth-of-type(2) .mood-line { opacity: 0; scale: 0.5; transition-delay: 0ms; }
+
+/* ------------------------------------------------ drawings */
+.mood-scene { display: block; width: 100%; height: 100%; }
+.mood-scene * { transform-box: view-box; }
+.mood-art { opacity: 0; scale: 0.45; transform-origin: 50% 50%; transition: opacity 170ms, scale 240ms ease-in; }
+[data-theme="light"] .mood-art[data-art="light"], [data-theme="dark"] .mood-art[data-art="dark"] { opacity: 1; scale: 1; transition: opacity 220ms 210ms, scale 420ms cubic-bezier(0.2, 0.9, 0.25, 1.15) 210ms; }
+
+.mood-rays { transform-origin: 50% 50%; animation: mood-turn 18s linear infinite; }
+.mood-ray { fill: none; stroke: #e0a63a; stroke-width: 1.7; stroke-linecap: round; }
+.mood-star { fill: #fff; transform-box: fill-box !important; transform-origin: center; animation: mood-twinkle 2.6s ease-in-out calc(var(--k) * 520ms) infinite alternate; }
+@keyframes mood-turn { to { rotate: 360deg; } }
+@keyframes mood-twinkle { from { opacity: 1; scale: 1; } to { opacity: 0.35; scale: 0.6; } }
+
+/* After a change the new drawing puts itself together. */
+.mood[data-live][data-mood="light"] .mood-ray { animation: mood-ray 260ms cubic-bezier(0.2, 0.9, 0.25, 1.2) calc(340ms + var(--k) * 45ms) backwards; }
+.mood[data-live][data-mood="light"] .mood-sun { transform-origin: 50% 50%; animation: mood-sun 420ms cubic-bezier(0.2, 0.9, 0.25, 1.2) 220ms backwards; }
+.mood[data-live][data-mood="dark"] .mood-moon { transform-origin: 50% 50%; animation: mood-moon 560ms cubic-bezier(0.2, 0.9, 0.25, 1.1) 200ms backwards; }
+.mood[data-live][data-mood="dark"] .mood-star { animation: mood-star 340ms cubic-bezier(0.2, 0.9, 0.25, 1.4) calc(440ms + var(--k) * 120ms) backwards, mood-twinkle 2.6s ease-in-out calc(900ms + var(--k) * 520ms) infinite alternate; }
+@keyframes mood-ray { from { opacity: 0; translate: 0 3px; } }
+@keyframes mood-sun { from { scale: 0.2; } }
+@keyframes mood-moon { from { rotate: -70deg; scale: 0.5; } }
+@keyframes mood-star { from { opacity: 0; scale: 0; } }
+
+.mood-pop { display: inline-flex; animation: mood-pop 320ms cubic-bezier(0.2, 0.9, 0.25, 1.4); }
+@keyframes mood-pop { from { scale: 0.5; opacity: 0; } }

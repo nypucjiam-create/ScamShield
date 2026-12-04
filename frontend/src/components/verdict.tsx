@@ -38,117 +38,95 @@ export function categoryFor(score: number): RiskCategory {
   return (BANDS.find((b) => score <= b.to) ?? BANDS[BANDS.length - 1]).cat;
 }
 
-/** Small pill: coloured dot + category name (+ optional score). */
+/** Category name with its colour and, when known, the score. */
 export function RiskBadge({ category, score, className }: { category: RiskCategory; score?: number; className?: string }) {
   const { d } = useI18n();
   return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg",
-        className,
-      )}
-    >
-      <span className={cx("size-2 rounded-full", RISK_BG[category])} aria-hidden />
+    <span className={cx("inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium", RISK_TEXT[category], className)}>
+      <span className={cx("size-2.5 shrink-0 rounded-[3px]", RISK_BG[category])} aria-hidden />
       {d.risk.categories[category]}
-      {score !== undefined ? <span className="tabular-nums text-muted">{score}</span> : null}
+      {score !== undefined ? <span className="tabular-nums">{score}</span> : null}
     </span>
   );
 }
 
-/**
- * The VerdictScale: a 0–100 bar split into the five risk bands, with a marker that
- * slides to the score. Bands outside the result's band are dimmed so the verdict reads first.
- */
+/** 0 to 100 in five bands with a pointer at the score. `onBand` draws it in the band's own ink. */
 export function VerdictScale({
   score,
   category,
-  size = "lg",
-  animate = true,
+  onBand = false,
 }: {
   score: number | null;
   category?: RiskCategory;
-  size?: "sm" | "lg";
-  animate?: boolean;
+  onBand?: boolean;
 }) {
   const { d } = useI18n();
   const cat = score === null ? null : (category ?? categoryFor(score));
   const pos = score === null ? 0 : Math.min(100, Math.max(0, score));
-  const h = size === "lg" ? "h-3" : "h-2";
   return (
-    <div className="w-full">
-      <div
-        className="relative"
-        {...(score === null
-          ? { role: "img", "aria-label": d.risk.scale }
-          : {
-              role: "meter",
-              "aria-label": d.risk.scale,
-              "aria-valuemin": 0,
-              "aria-valuemax": 100,
-              "aria-valuenow": score,
-              "aria-valuetext": cat ? `${score}/100, ${d.risk.categories[cat]}` : undefined,
-            })}
-      >
-        <div className={cx("flex w-full gap-[3px] overflow-hidden rounded-full", h)}>
+    <div
+      className={cx("w-full", onBand ? "text-risk-ink" : "text-fg")}
+      {...(score === null
+        ? { role: "img", "aria-label": d.risk.scale }
+        : {
+            role: "meter",
+            "aria-label": d.risk.scale,
+            "aria-valuemin": 0,
+            "aria-valuemax": 100,
+            "aria-valuenow": score,
+            "aria-valuetext": cat ? `${score}/100, ${d.risk.categories[cat]}` : undefined,
+          })}
+    >
+      <div className="relative pt-3" aria-hidden>
+        {score !== null ? (
+          <svg viewBox="0 0 12 8" className="absolute top-0 h-2 w-3 -translate-x-1/2" style={{ left: `${pos}%` }}>
+            <path d="M0 0h12L6 8z" fill="currentColor" />
+          </svg>
+        ) : null}
+        <div className="flex h-1.5 w-full gap-0.5">
           {BANDS.map((b) => (
             <div
               key={b.cat}
-              className={cx(
-                "h-full transition-opacity duration-500",
-                RISK_BG[b.cat],
-                cat === null ? "opacity-25" : cat === b.cat ? "opacity-100" : "opacity-25",
-              )}
-              style={{ width: `${b.to - b.from + (b.from === 0 ? 0 : 1)}%` }}
+              className={cx("h-full", onBand ? "bg-current" : RISK_BG[b.cat])}
+              style={{ width: `${b.to - b.from + (b.from === 0 ? 0 : 1)}%`, opacity: cat === null || cat === b.cat ? 1 : 0.35 }}
             />
           ))}
         </div>
-        {score !== null ? (
-          <div
-            key={`${score}`}
-            className={cx("absolute top-1/2 -translate-x-1/2 -translate-y-1/2", animate && "verdict-marker")}
-            style={{ left: `${pos}%` }}
-            aria-hidden
-          >
-            <div
-              className={cx(
-                "rounded-full border-[3px] border-bg shadow-panel",
-                size === "lg" ? "size-6" : "size-4",
-              )}
-              style={{ background: cat ? RISK_VAR[cat] : undefined }}
-            />
-          </div>
-        ) : null}
+        <div className="mt-1 flex justify-between text-sm tabular-nums">
+          <span>0</span>
+          <span>100</span>
+        </div>
       </div>
-      {size === "lg" ? (
-        <div className="mt-2 grid grid-cols-5 gap-[3px] text-[11px] text-muted">
-          {BANDS.map((b) => (
-            <span key={b.cat} className={cx("truncate", cat === b.cat && "font-medium text-fg")}>
-              {b.from}–{b.to}
-            </span>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
 
-/** Big score + verdict heading used at the top of every result. */
-export function VerdictHeadline({ score, category }: { score: number; category: RiskCategory }) {
+/** The verdict: a full band in the risk colour. Says what it is, how bad, and that it is no guarantee. */
+export function VerdictBand({
+  score,
+  category,
+  level: H = "h2",
+  children,
+}: {
+  score: number;
+  category: RiskCategory;
+  level?: "h2" | "p";
+  children?: React.ReactNode;
+}) {
   const { d } = useI18n();
   return (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-      <div className="flex items-baseline gap-1.5">
-        <span className={cx("font-display text-6xl font-semibold leading-none tabular-nums", RISK_TEXT[category])}>
-          {score}
-        </span>
-        <span className="text-lg text-muted">/100</span>
-      </div>
-      <div className="min-w-0 flex-1 pb-1">
-        <p className={cx("text-sm font-medium", RISK_TEXT[category])}>
-          {d.risk.score}: {d.risk.categories[category]}
+    <div className={cx("rounded-lg px-5 py-5 text-risk-ink sm:px-7 sm:py-6", RISK_BG[category])}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+        <H className="min-w-0 max-w-[26ch] text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]">{d.risk.verdicts[category]}</H>
+        <p className="text-lg font-semibold tabular-nums">
+          {d.risk.categories[category]}, {score}/100
         </p>
-        <p className="mt-0.5 text-lg font-semibold leading-snug text-fg">{d.risk.verdicts[category]}</p>
       </div>
+      <div className="mt-5">
+        <VerdictScale score={score} category={category} onBand />
+      </div>
+      {children}
+      <p className="mt-3 max-w-[70ch] text-sm">{d.risk.notGuarantee}</p>
     </div>
   );
 }

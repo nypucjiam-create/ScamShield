@@ -14,85 +14,51 @@ import {
   LogOut,
   Menu,
   MessagesSquare,
-  Moon,
   ScanSearch,
   Settings,
   ShieldHalf,
-  Sun,
   Users,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { LOCALES, LOCALE_LABELS, LOCALE_SHORT, useI18n, type Locale } from "@/lib/i18n";
+import { LOCALES, LOCALE_LABELS, useI18n, type Locale } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { MoodToggle, SoundToggle } from "./mood";
+import { useGlide, usePageEnter } from "./motion";
 import { cx, LinkButton, Spinner } from "./ui";
 
 /* ------------------------------------------------------------------ brand */
 
-export function Logo({ compact }: { compact?: boolean }) {
+/** The wordmark carries the product's own mark: the part that names the danger is underlined. */
+export function Logo() {
   const { d, href } = useI18n();
   return (
-    <Link href={href("/")} className="flex items-center gap-2.5 text-fg" aria-label={d.common.appName}>
-      <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
-        <path d="M16 2.5 4.5 7v8.2c0 7.1 4.8 12.6 11.5 14.3 6.7-1.7 11.5-7.2 11.5-14.3V7L16 2.5Z" fill="var(--surface-2)" stroke="var(--accent)" strokeWidth="1.6" />
-        <rect x="9" y="17.5" width="3" height="2.2" rx="1" fill="var(--risk-low)" />
-        <rect x="12.6" y="17.5" width="3" height="2.2" rx="1" fill="var(--risk-moderate)" />
-        <rect x="16.2" y="17.5" width="3" height="2.2" rx="1" fill="var(--risk-suspicious)" />
-        <rect x="19.8" y="17.5" width="3" height="2.2" rx="1" fill="var(--risk-high)" />
-        <circle cx="20.8" cy="13" r="2.6" fill="var(--accent)" />
-      </svg>
-      {compact ? null : <span className="whitespace-nowrap font-display text-[15px] font-semibold tracking-tight">ScamShield KZ</span>}
+    <Link href={href("/")} className="inline-flex min-h-11 items-center text-fg" aria-label={d.common.appName}>
+      <span className="whitespace-nowrap text-lg font-bold leading-tight tracking-tight" aria-hidden>
+        <span className="border-b-[3px] border-[color:var(--mark-danger-line)]">Scam</span>Shield KZ
+      </span>
     </Link>
   );
 }
 
-/* ------------------------------------------------------------------ theme + locale */
+/* ------------------------------------------------------------------ locale */
 
-type Theme = "light" | "dark";
-
-export function ThemeToggle() {
-  const { d } = useI18n();
-  const [theme, setTheme] = useState<Theme | null>(null);
-  useEffect(() => {
-    // Reads the theme the inline boot script applied to <html> before hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTheme((document.documentElement.dataset.theme as Theme) || "dark");
-  }, []);
-  const next: Theme = theme === "dark" ? "light" : "dark";
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        document.documentElement.dataset.theme = next;
-        try {
-          localStorage.setItem("ss_theme", next);
-        } catch {
-          /* ignore */
-        }
-        setTheme(next);
-      }}
-      className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-fg"
-      aria-label={`${d.common.theme}: ${theme === "dark" ? d.common.light : d.common.dark}`}
-      title={d.common.theme}
-    >
-      {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4" />}
-    </button>
-  );
-}
+const ICON_BUTTON =
+  "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg";
 
 export function LocaleSwitch() {
   const { locale, setLocale, d } = useI18n();
   return (
-    <label className="relative inline-flex items-center">
+    <label className="relative inline-flex min-w-0 items-center">
       <span className="sr-only">{d.common.language}</span>
       <select
         value={locale}
         onChange={(e) => setLocale(e.target.value as Locale)}
-        className="h-9 cursor-pointer appearance-none rounded-lg bg-transparent px-2.5 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-fg focus:outline-none"
+        className="h-11 min-w-0 max-w-full cursor-pointer rounded-full bg-transparent px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-fg"
       >
         {LOCALES.map((l) => (
           <option key={l} value={l} lang={l} className="bg-surface text-fg">
-            {LOCALE_SHORT[l]} · {LOCALE_LABELS[l]}
+            {LOCALE_LABELS[l]}
           </option>
         ))}
       </select>
@@ -114,6 +80,7 @@ function useNavActive() {
 export function MarketingHeader() {
   const { d, href } = useI18n();
   const { me } = useSession();
+  const menu = useGlide<HTMLElement>();
   const active = useNavActive();
   const [open, setOpen] = useState(false);
   const links = [
@@ -124,19 +91,21 @@ export function MarketingHeader() {
     { p: "/about", l: d.nav.about },
   ];
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         {d.common.skip}
       </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
         <Logo />
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label={d.common.menu}>
+        <nav ref={menu} className="relative hidden items-center gap-0.5 xl:flex" aria-label={d.common.menu}>
+          <span className="ss-glide ss-glide-line" aria-hidden />
           {links.map((x) => (
             <Link
               key={x.p}
               href={href(x.p)}
-              className={cx("whitespace-nowrap rounded-md px-3 py-2 text-sm transition", active(x.p) ? "text-fg" : "text-muted hover:text-fg")}
+              className={cx("whitespace-nowrap rounded-lg px-3 py-2.5 transition-colors", active(x.p) ? "font-semibold text-fg" : "text-muted hover:text-fg")}
               aria-current={active(x.p) ? "page" : undefined}
+              data-on={active(x.p) || undefined}
             >
               {x.l}
             </Link>
@@ -144,7 +113,7 @@ export function MarketingHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <LocaleSwitch />
-          <ThemeToggle />
+          <MoodToggle className="mood-sm max-md:hidden!" />
           <div className="ml-2 hidden items-center gap-2 sm:flex">
             {me ? (
               <LinkButton href={href("/app")} size="sm">
@@ -161,32 +130,41 @@ export function MarketingHeader() {
               </>
             )}
           </div>
-          <button className="ml-1 inline-flex size-9 items-center justify-center rounded-lg text-muted lg:hidden" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={d.common.menu}>
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          <button type="button" className={cx(ICON_BUTTON, "xl:hidden")} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={d.common.menu}>
+            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>
         </div>
       </div>
       {open ? (
-        <nav className="border-t border-line px-4 py-3 lg:hidden" aria-label={d.common.menu}>
+        <nav className="ss-drop border-t border-line px-4 py-3 xl:hidden" aria-label={d.common.menu}>
           <ul className="space-y-1">
             {links.map((x) => (
               <li key={x.p}>
-                <Link href={href(x.p)} onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-fg hover:bg-surface-2">
+                <Link
+                  href={href(x.p)}
+                  onClick={() => setOpen(false)}
+                  aria-current={active(x.p) ? "page" : undefined}
+                  className={cx("-mx-2 flex min-h-11 items-center rounded-lg px-2 text-lg text-fg hover:bg-surface-2", active(x.p) && "font-semibold")}
+                >
                   {x.l}
                 </Link>
               </li>
             ))}
-            <li className="flex gap-2 pt-2">
+            <li className="flex items-center justify-between pt-2 md:hidden">
+              <MoodToggle />
+              <SoundToggle className="-mr-2" />
+            </li>
+            <li className="flex gap-2 pb-1 pt-3 sm:hidden">
               {me ? (
-                <LinkButton href={href("/app")} size="sm">
+                <LinkButton href={href("/app")} className="flex-1">
                   {d.nav.openApp}
                 </LinkButton>
               ) : (
                 <>
-                  <LinkButton href={href("/login")} variant="secondary" size="sm">
+                  <LinkButton href={href("/login")} variant="secondary" className="flex-1">
                     {d.common.signIn}
                   </LinkButton>
-                  <LinkButton href={href("/register")} size="sm">
+                  <LinkButton href={href("/register")} className="flex-1">
                     {d.common.startFree}
                   </LinkButton>
                 </>
@@ -208,19 +186,19 @@ export function MarketingFooter() {
   ];
   return (
     <footer className="mt-16 border-t border-line">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr]">
-        <div className="space-y-3">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="col-span-2 space-y-3 md:col-span-1">
           <Logo />
-          <p className="text-sm text-muted">{d.common.tagline}</p>
-          <p className="max-w-sm text-xs text-muted">{d.landing.disclaimer}</p>
+          <p className="text-muted">{d.common.tagline}</p>
+          <p className="max-w-sm text-sm text-muted">{d.landing.disclaimer}</p>
         </div>
         {cols.map((c) => (
           <div key={c.h}>
-            <p className="text-sm font-medium text-fg">{c.h}</p>
-            <ul className="mt-3 space-y-2 text-sm">
+            <p className="font-semibold text-fg">{c.h}</p>
+            <ul className="mt-1 md:mt-2">
               {c.items.map(([p, l]) => (
                 <li key={p}>
-                  <Link href={href(p)} className="text-muted hover:text-fg">
+                  <Link href={href(p)} className="inline-flex min-h-11 items-center text-muted hover:text-fg hover:underline md:min-h-9">
                     {l}
                   </Link>
                 </li>
@@ -230,19 +208,33 @@ export function MarketingFooter() {
         ))}
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted sm:px-6">© {new Date().getFullYear()} ScamShield KZ · {d.help.urgentTitle} 102</p>
+        <p className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-8 gap-y-1 px-4 py-5 text-sm text-muted sm:px-6">
+          <span>© {new Date().getFullYear()} ScamShield KZ</span>
+          <span>{d.help.urgentTitle} 102</span>
+        </p>
       </div>
     </footer>
   );
 }
 
+/** The <main> of a page, which plays the page in on navigation. */
+function PageMain({ path, index, first, className, children }: { path: string; index?: number; first?: boolean; className: string; children: React.ReactNode }) {
+  const ref = usePageEnter<HTMLElement>(path, index, first);
+  return (
+    <main id="main" ref={ref} className={className}>
+      {children}
+    </main>
+  );
+}
+
 export function MarketingShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || "";
   return (
     <div className="flex min-h-dvh flex-col">
       <MarketingHeader />
-      <main id="main" className="flex-1">
+      <PageMain path={pathname} className="ss-public flex-1 overflow-x-clip" first={false}>
         {children}
-      </main>
+      </PageMain>
       <MarketingFooter />
     </div>
   );
@@ -258,11 +250,11 @@ function OrgSwitcher() {
   if (!me || me.organizations.length === 0) return null;
   return (
     <label className="block px-3">
-      <span className="mb-1 block text-xs text-muted">{d.nav.workspace}</span>
+      <span className="mb-1 block text-sm text-muted">{d.nav.workspace}</span>
       <select
         value={orgId ?? ""}
         onChange={(e) => void selectOrg(e.target.value || null)}
-        className="h-9 w-full rounded-lg border border-line bg-surface-2 px-2 text-sm text-fg focus:border-accent focus:outline-none"
+        className="h-11 w-full cursor-pointer rounded-full border border-field bg-surface px-4 text-fg max-sm:text-base"
       >
         <option value="">{d.nav.personal}</option>
         {me.organizations.map((o) => (
@@ -292,7 +284,17 @@ function useUnread(): number {
   return n;
 }
 
-export function AppShell({ children, admin }: { children: React.ReactNode; admin?: boolean }) {
+function SideNav({ label, children }: { label: string; children: React.ReactNode }) {
+  const ref = useGlide<HTMLElement>();
+  return (
+    <nav ref={ref} className="relative flex-1 overflow-y-auto px-2 py-1" aria-label={label}>
+      <span className="ss-glide ss-glide-fill" aria-hidden />
+      <div className="space-y-6">{children}</div>
+    </nav>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
   const { d, href, locale } = useI18n();
   const { me, loading, org, logout } = useSession();
   const router = useRouter();
@@ -307,25 +309,19 @@ export function AppShell({ children, admin }: { children: React.ReactNode; admin
     }
   }, [loading, me, router, locale, pathname]);
 
+  // The menu answers the click at once; the page itself may take a moment to load.
+  const [going, setGoing] = useState<string | null>(null);
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
     setLastPath(pathname);
     setOpen(false);
+    setGoing(null);
   }
 
   if (loading || !me) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <Spinner />
-      </div>
-    );
-  }
-
-  if (admin && !me.user.is_admin) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
-        <p className="font-display text-xl text-fg">{d.errors.forbidden}</p>
-        <LinkButton href={href("/app")}>{d.nav.dashboard}</LinkButton>
       </div>
     );
   }
@@ -349,26 +345,33 @@ export function AppShell({ children, admin }: { children: React.ReactNode; admin
   ];
 
   const isActive = (x: NavItem) => (x.p === "/app/scan/url" ? pathname.includes("/app/scan/") : active(x.p, x.exact));
+  const all = [...main, ...biz, ...account];
   const renderGroup = (items: NavItem[], label?: string) => (
     <div>
-      {label ? <p className="mb-1 px-3 text-xs text-muted">{label}</p> : null}
+      {label ? <p className="mb-1 px-3 text-sm text-muted">{label}</p> : null}
       <ul className="space-y-0.5">
         {items.map((x) => {
-          const on = isActive(x);
+          const here = isActive(x);
+          const on = going ? going === x.p : here;
           const Icon = x.icon;
           return (
-            <li key={x.p}>
+            <li key={x.p} className="ss-cascade" style={{ "--i": all.findIndex((y) => y.p === x.p) } as React.CSSProperties}>
               <Link
                 href={href(x.p)}
-                aria-current={on ? "page" : undefined}
+                aria-current={here ? "page" : undefined}
+                data-on={on || undefined}
+                data-icon={x.p}
+                onNavigate={() => setGoing(here ? null : x.p)}
                 className={cx(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
-                  on ? "bg-accent-soft font-medium text-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
+                  "ss-nav flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 transition-colors lg:min-h-10",
+                  on ? "font-semibold text-fg" : "text-muted hover:bg-surface-2/60 hover:text-fg",
                 )}
               >
-                <Icon className={cx("size-4", on && "text-accent")} />
-                <span className="flex-1">{x.l}</span>
-                {x.badge ? <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-ink tabular-nums">{x.badge}</span> : null}
+                <Icon className={cx("size-5 shrink-0", on && "text-accent")} />
+                <span className="flex-1 leading-tight">{x.l}</span>
+                {x.badge ? (
+                  <span className="min-w-6 rounded-full bg-accent px-1.5 text-center text-sm font-semibold leading-6 tabular-nums text-accent-ink">{x.badge}</span>
+                ) : null}
               </Link>
             </li>
           );
@@ -378,37 +381,41 @@ export function AppShell({ children, admin }: { children: React.ReactNode; admin
   );
 
   const sidebar = (
-    <div className="flex h-full flex-col gap-6 py-5">
-      <div className="px-4">
+    <div className="flex h-full flex-col gap-5 py-4">
+      <div className="px-5">
         <Logo />
       </div>
       <OrgSwitcher />
-      <nav className="flex-1 space-y-6 overflow-y-auto px-2" aria-label={d.common.menu}>
+      <SideNav label={d.common.menu}>
         {renderGroup(main)}
         {renderGroup(biz)}
         {renderGroup(account, d.nav.settings)}
-      </nav>
-      <div className="space-y-3 border-t border-line px-4 pt-4">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-fg">{me.user.full_name || me.user.email}</p>
-          <p className="truncate text-xs text-muted">
-            {me.plan.name}
-            {org ? ` · ${org.name}` : ""}
+      </SideNav>
+      <div className="flex items-center gap-3 border-t border-line px-4 pt-4">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-accent-ink" aria-hidden>
+          {(me.user.full_name || me.user.email).trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1 leading-snug">
+          <p className="truncate font-medium text-fg" title={me.user.full_name || me.user.email}>
+            {me.user.full_name || me.user.email}
+          </p>
+          <p className="truncate text-sm text-muted">
+            {me.user.is_admin ? `${d.admin.roleAdmin}, ${me.plan.name}` : me.plan.name}
           </p>
         </div>
-        <div className="flex items-center gap-1">
-          <LocaleSwitch />
-          <ThemeToggle />
+        <div className="-mr-2 flex items-center">
+          <SoundToggle className="sm:hidden" />
           <button
+            type="button"
             onClick={async () => {
               await logout();
               router.replace(href("/login"));
             }}
-            className="ml-auto inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg"
+            className={ICON_BUTTON}
             aria-label={d.common.signOut}
             title={d.common.signOut}
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-5" aria-hidden />
           </button>
         </div>
       </div>
@@ -420,44 +427,76 @@ export function AppShell({ children, admin }: { children: React.ReactNode; admin
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         {d.common.skip}
       </a>
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-surface/60 lg:block">{sidebar}</aside>
-      <div className="flex items-center justify-between border-b border-line px-4 py-3 lg:hidden">
-        <Logo />
-        <button className="inline-flex size-9 items-center justify-center rounded-lg text-muted" onClick={() => setOpen(true)} aria-label={d.common.menu} aria-expanded={open}>
-          <Menu className="size-5" />
-        </button>
-      </div>
-      {open ? (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
-          <button className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-label={d.common.close} />
-          <aside className="absolute inset-y-0 left-0 w-72 border-r border-line bg-surface">{sidebar}</aside>
+      <aside className="ss-rail sticky top-0 hidden h-dvh border-r border-line lg:block">{sidebar}</aside>
+      <div className="min-w-0">
+        <div className="flex items-center border-b border-line bg-surface px-4 py-2 lg:border-0 lg:bg-transparent lg:px-6 lg:pt-4 lg:pb-0">
+          <div className="mr-auto lg:hidden">
+            <Logo />
+          </div>
+          <div className="flex min-w-0 items-center lg:ml-auto">
+            <LocaleSwitch />
+            <MoodToggle className="mood-sm ml-1" />
+            <SoundToggle className="ml-1 max-sm:hidden" />
+          </div>
+          <button type="button" className={cx(ICON_BUTTON, "-mr-2 ml-1 lg:hidden")} onClick={() => setOpen(true)} aria-label={d.common.menu} aria-expanded={open}>
+            <Menu className="size-5" aria-hidden />
+          </button>
         </div>
-      ) : null}
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-        {children}
-      </main>
+        {open ? (
+          <div
+            className="fixed inset-0 z-40 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label={d.common.menu}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setOpen(false);
+            }}
+          >
+            <button type="button" tabIndex={-1} className="ss-fade absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-label={d.common.close} />
+            <aside className="ss-rail ss-drawer absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface">
+              {sidebar}
+              <button type="button" autoFocus className={cx(ICON_BUTTON, "absolute right-2 top-4")} onClick={() => setOpen(false)} aria-label={d.common.close}>
+                <X className="size-5" aria-hidden />
+              </button>
+            </aside>
+          </div>
+        ) : null}
+        <PageMain path={pathname} index={all.findIndex(isActive)} className="mx-auto w-full max-w-6xl overflow-x-clip px-4 py-6 sm:px-6 lg:px-10 lg:pt-4 lg:pb-10">
+          {children}
+        </PageMain>
+      </div>
     </div>
   );
 }
 
-/** Centered card layout for auth pages. */
+/** One raised card for the auth pages that are not sign-in or sign-up. Styles: auth.css. */
 export function AuthShell({ title, text, children, footer }: { title: string; text?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <AuthFrame>
+      <div className="nd-card nd-single">
+        <h1 className="nd-title">{title}</h1>
+        {text ? <p className="mt-3 text-center text-muted">{text}</p> : null}
+        <div className="mt-8">{children}</div>
+        {footer ? <div className="mt-8 border-t border-line pt-5 text-center text-muted">{footer}</div> : null}
+      </div>
+    </AuthFrame>
+  );
+}
+
+/** Page chrome shared by every auth page: logo, language and theme above one centred card. */
+export function AuthFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="nd">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Logo />
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1">
           <LocaleSwitch />
-          <ThemeToggle />
+          <MoodToggle className="mood-auth" />
+          <SoundToggle className="max-sm:hidden" />
         </div>
       </div>
-      <main id="main" className="flex flex-1 items-start justify-center px-4 pb-16 pt-6 sm:pt-12">
-        <div className="w-full max-w-md">
-          <h1 className="font-display text-2xl font-semibold text-fg">{title}</h1>
-          {text ? <p className="mt-2 text-muted">{text}</p> : null}
-          <div className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-panel">{children}</div>
-          {footer ? <div className="mt-5 text-sm text-muted">{footer}</div> : null}
-        </div>
+      <main id="main" className="flex flex-1 items-center justify-center px-4 pb-12 pt-2 sm:px-6">
+        {children}
       </main>
     </div>
   );

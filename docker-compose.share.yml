@@ -1,0 +1,25 @@
+# Shows the site to a few people over a free Cloudflare quick tunnel. Started by scripts/share.ps1.
+# Its own project name, database and secrets: no demo accounts, and nothing is published on this computer's ports.
+name: scamshield-share
+
+services:
+  db:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  backend:
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      SECRET_KEY: ${SECRET_KEY:?run scripts/share.ps1}
+      API_KEY_PEPPER: ${API_KEY_PEPPER:?run scripts/share.ps1}
+      WEBHOOK_SECRET_SANDBOX: ${WEBHOOK_SECRET_SANDBOX:?run scripts/share.ps1}
+      # Cloudflare appends the visitor's address; Next passes the header through unchanged.
+      TRUSTED_PROXY_HOPS: "1"
+    ports: !reset []
+  frontend:
+    ports: !reset []
+  tunnel:
+    image: cloudflare/cloudflared:2025.8.1
+    command: ["tunnel", "--no-autoupdate", "--url", "http://frontend:3000"]
+    restart: unless-stopped

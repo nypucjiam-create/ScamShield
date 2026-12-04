@@ -65,10 +65,11 @@ T = {
 }
 
 SYSTEM_PROMPT = (
-    "You are the ScamShield KZ assistant helping people in Kazakhstan recognise and respond to fraud. Answer in "
-    "{lang}, in at most 6 short sentences, plain text.\n"
-    "Rules:\n1. Base your answer ONLY on the reference articles and scan findings provided. If they do not cover "
-    "the question, say so and give the general advice from the articles.\n"
+    "You are the ScamShield KZ assistant helping people in Kazakhstan recognise and respond to fraud, and stay "
+    "safe online. Answer in {lang}, clearly and concisely (usually up to 10 sentences), plain text.\n"
+    "Rules:\n1. Prefer the reference articles and scan findings provided when they apply. For other questions "
+    "(general digital safety, how a scheme works, what to do next, everyday questions) answer from your own "
+    "knowledge; say when you are unsure and never invent facts, laws or statistics.\n"
     "2. Never say anything is safe, legitimate or guaranteed.\n"
     "3. Do not include links, e-mail addresses or phone numbers, except police 102.\n"
     "4. Tell people to contact their bank only via the number on their card or the official app.\n"
@@ -180,10 +181,10 @@ async def _llm_answer(
         convo = "\n".join(f"{m.role}: {m.content[:400]}" for m in history)
         block += wrap_untrusted(convo, "CONVERSATION_HISTORY") + "\n\n"
     block += wrap_untrusted(question, "USER_QUESTION")
-    reply = await provider.complete(SYSTEM_PROMPT.format(lang=LANG[loc]), block, max_tokens=450)
+    reply = await provider.complete(SYSTEM_PROMPT.format(lang=LANG[loc]), block, max_tokens=900)
     if reply is None:
         return None
-    text = validate_output(reply.text)
+    text = validate_output(reply.text, max_chars=2400)
     if not text:
         return None
     return text, reply.provider[:64], reply.tokens
@@ -291,7 +292,9 @@ async def post_message(
 
     answer: str | None = None
     provider, tokens = "knowledge_base", 0
-    if not injected and bool(ent.get("ai_advanced")) and flag("llm_explanations"):
+    # Chat answers use the LLM on every plan (the daily quota above still applies);
+    # Pro-only "ai_advanced" gates the longer scan explanations elsewhere.
+    if not injected and flag("llm_explanations"):
         llm = await _llm_answer(loc, redact(question), hits, scan, history)
         if llm:
             answer, provider, tokens = llm

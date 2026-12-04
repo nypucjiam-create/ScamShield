@@ -39,7 +39,11 @@ async def evaluate_links(
     urls: list[str], a: Analysis, *, network: bool, locale: str = "en"
 ) -> list[dict[str, Any]]:
     """Run linked URLs through the URL scanner (bounded). Adds msg_contains_link / msg_link_risky."""
-    from app.scanners.url_scanner import analyze_url  # local import to avoid a cycle
+    from app.scanners.url_scanner import (
+        analyze_url,
+        looks_personal,
+        parse_url,
+    )  # local import to avoid a cycle
 
     if not urls:
         a.check("linked_urls", "not_applicable", "rule")
@@ -50,7 +54,10 @@ async def evaluate_links(
 
     async def one(u: str) -> dict[str, Any] | None:
         try:
-            sub, parsed = await analyze_url(u, network=network)
+            personal = looks_personal(parse_url(u))
+            if personal and network:
+                a.limit("link_not_opened_personal")
+            sub, parsed = await analyze_url(u, network=network, fetch=not personal)
         except AppError:
             return None
         res = assess(sub, "url", locale)
@@ -60,6 +67,9 @@ async def evaluate_links(
             "risk_category": res["risk_category"],
             "indicators": [i["code"] for i in res["indicators"] if i["kind"] == "risk"][:6],
             "official_brand": sub.artifacts.get("official_brand"),
+            "opened": "http" in sub.artifacts,
+            "final_url": redact(str(sub.artifacts.get("http", {}).get("final_url") or ""))[:200] or None,
+            "title": redact(str(sub.artifacts.get("page", {}).get("title") or ""))[:120] or None,
         }
 
     results = [r for r in await asyncio.gather(*(one(u) for u in urls[:MAX_LINKS])) if r]

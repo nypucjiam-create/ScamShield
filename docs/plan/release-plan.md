@@ -1,29 +1,27 @@
-# Release plan and schedule estimate
+# План инкрементов на семестр (ЛЗ 5)
 
-Course time box: 15 weeks. Week numbers are the plan, not recorded history.
+Семестр — 15 недель. Номера недель — **план**, а не записанная история. Окна выкладки, чек-листы релиза и отката — в [ЛЗ 10](../labs/md/%D0%9B%D0%97-10%20ScamShield%20KZ.md).
 
-| Release | Weeks | Content | Exit criteria |
-|---|---|---|---|
-| R0 Inception | 1–2 | Charter, requirements, architecture, backlog | Charter approved (TO BE COMPLETED WITH REAL PARTICIPANTS) |
-| R1 Foundation (M1) | 3–4 | Auth, RBAC, i18n, design system | Auth tests green, 3 locales |
-| R2 Core security (M2) | 5–7 | URL/message/QR, risk engine, ML, Free/Pro | Homoglyph ≥ 61, quota 429, sandbox upgrade |
-| R3 Extended (M3) | 8–9 | Website, email, ad, assistant, PDF, dashboard | Assistant works without LLM, Kazakh PDF |
-| R4 Commercial (M4) | 10–12 | Business, API keys, admin | Cross-tenant 404, audit log |
-| R5 Quality (M5) | 13–14 | E2E, k6, CI, monitoring, docs | Verification record complete |
-| R6 Demo | 15 | Final presentation, retrospective | Presentation delivered |
+| Инкремент | Недели | Цель (результат для пользователя) | Содержание (пакеты WBS, истории) | Проверяемый критерий вехи |
+|---|---|---|---|---|
+| 0. Подготовка | 1–2 | Команда знает, что и зачем строит | 1.1.1, 1.2; устав, бизнес-кейс, бэклог | Устав подписан спонсором; бэклог из 18 историй на доске |
+| **1. Проверка ссылки и сообщения** | 3–6 | Житель проверяет ссылку, сообщение или QR и понимает, что делать | 1.3.1–1.3.3, 1.3.5, 1.4.1, 1.5.1, 1.6.1, 1.6.3; US-01…08 | UAT-01…03 приняты внешним участником на стенде; `kaspi-bonus-kz.xyz` ≥ 61; CI зелёный на `main` |
+| **2. Расширенные проверки и отчёты** | 7–10 | Малый бизнес проверяет письмо, объявление, сайт и сохраняет PDF | 1.3.4, 1.5.2, 1.6.2; US-09…12 | UAT-04…06 приняты; PDF на казахском открывается без «квадратиков»; k6: НФТ-01 и НФТ-02 выполнены |
+| **3. Тарифы, Business, внедрение** | 11–14 | Заказчик работает командой, а эксплуатация обслуживает сервис сама | 1.4.2, 1.4.3, 1.5.3, 1.6.4, 1.7; US-13…18 | UAT-07…08 приняты; межарендный доступ → 404; runbook выполнен сотрудником заказчика; акт передачи |
+| Защита | 15 | — | 1.1.3, портфолио | 15 элементов портфолио; презентация 15 мин |
 
-## Estimation with Monte Carlo
-`scripts/monte_carlo.py` takes three-point (optimistic / most likely / pessimistic) estimates per work package and samples a PERT distribution:
+## Что выбывает первым при отставании
+Порядок резки объёма записан заранее, чтобы не решать это в последнюю неделю:
+1. **US-17 ассистент** (инкремент 3) — без него сквозной путь работает.
+2. **US-11 проверка сайта целиком** — частично покрыта проверкой ссылки.
+3. **US-15 API для службы поддержки** — Business работает и без API.
+4. **1.6.4 мониторинг** — переносится в эксплуатацию, на стенде остаётся `/health`.
+
+Срез MVP (US-01…08) не режется: без него нет сквозного сценария.
+
+## Прогноз сроков
+Вероятностный прогноз по пропускной способности — [ЛЗ 6](../labs/md/%D0%9B%D0%97-06%20ScamShield%20KZ.md), ноутбук [lz06_monte_carlo.ipynb](../../notebooks/lz06_monte_carlo.ipynb). Оценка трудоёмкости по трём точкам (PERT) — `scripts/monte_carlo.py`:
 
 ```powershell
 uv run --project backend python scripts/monte_carlo.py --runs 10000
 ```
-It prints P50/P80/P95 total effort. The input estimates in the script are planning assumptions; replace them with the team's own estimates.
-
-## Release checklist
-- [ ] All CI jobs green on `main`
-- [ ] `docs/qa/mvp-verification.md` updated with this release's output
-- [ ] Migrations tested up/down
-- [ ] Secrets rotated from defaults; `.env` not committed
-- [ ] Legal pages reviewed (required before public launch)
-- [ ] Rollback plan: previous image tags kept

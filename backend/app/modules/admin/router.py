@@ -8,12 +8,13 @@ Non-admins get 404 (require_admin) so the surface is not revealed.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import case, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import audit
@@ -23,7 +24,7 @@ from app.core.deps import Principal, require_admin
 from app.core.errors import AppError
 from app.core.ratelimit import get_limiter
 from app.core.settings_store import DEFAULTS, get_setting, key_is_known, set_cached
-from app.core.timeutil import now_utc
+from app.core.timeutil import KZ_TZ, kz_today, now_utc
 from app.models import (
     AuditLog,
     ModelVersion,
@@ -41,6 +42,7 @@ from app.models import (
     User,
     UserRole,
 )
+from app.modules.admin.insights import filtered_users
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 ACTIVE = ("active", "past_due")
@@ -99,6 +101,61 @@ async def stats(_: Principal = Depends(require_admin), db: AsyncSession = Depend
     }
 
 
+@router.get("/dashboard")
+async def dashboard(
+    days: int = Query(90, ge=14, le=180),
+    _: Principal = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Daily platform counts by Kazakhstan calendar day, oldest first. Counts only, never content."""
+    first = kz_today() - timedelta(days=days - 1)
+    since = datetime.combine(first, time(0, 0), tzinfo=KZ_TZ)
+
+    def day(col: Any) -> Any:
+        return func.date(func.timezone("Asia/Almaty", col)).label("day")
+
+    scan_day, user_day, pay_day = day(Scan.created_at), day(User.created_at), day(Payment.paid_at)
+    high = ScanResult.risk_category.in_(("high", "critical"))
+    scans = await db.execute(
+        select(scan_day, func.count(), func.sum(case((high, 1), else_=0)))
+        .select_from(Scan)
+        .outerjoin(ScanResult, ScanResult.scan_id == Scan.id)
+        .where(Scan.created_at >= since)
+        .group_by(scan_day)
+    )
+    users = await db.execute(
+        select(user_day, func.count())
+        .where(User.created_at >= since, User.deleted_at.is_(None))
+        .group_by(user_day)
+    )
+    payments = await db.execute(
+        select(pay_day, func.count(), func.sum(Payment.amount_kzt))
+        .where(Payment.status == "succeeded", Payment.paid_at >= since)
+        .group_by(pay_day)
+    )
+    by_scan = {r[0]: (int(r[1]), int(r[2] or 0)) for r in scans.all()}
+    by_user = {r[0]: int(r[1]) for r in users.all()}
+    by_pay = {r[0]: (int(r[1]), int(r[2] or 0)) for r in payments.all()}
+    series = []
+    for i in range(days):
+        d = first + timedelta(days=i)
+        n_scans, n_high = by_scan.get(d, (0, 0))
+        n_pay, amount = by_pay.get(d, (0, 0))
+        series.append(
+            {
+                "date": d.isoformat(),
+                "scans": n_scans,
+                "high_risk": n_high,
+                "registrations": by_user.get(d, 0),
+                "payments": n_pay,
+                "revenue_kzt": amount,
+            }
+        )
+    total = await _count(db, User, User.deleted_at.is_(None))
+    admins = await _count(db, User, User.deleted_at.is_(None), User.roles.any(Role.code == "admin"))
+    return {"series": series, "roles": {"admin": admins, "user": total - admins}}
+
+
 @router.get("/health")
 async def health(_: Principal = Depends(require_admin), db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     from app.ml import inference
@@ -131,21 +188,31 @@ class UserPatch(BaseModel):
 @router.get("/users")
 async def list_users(
     q: str = "",
+    role: Literal["admin", "user"] | None = None,
+    status: Literal["active", "disabled"] | None = None,
+    kind: Literal["real", "demo"] | None = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
     _: Principal = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    base = select(User).where(User.deleted_at.is_(None))
-    if q.strip():
-        like = f"%{q.strip()[:80]}%"
-        base = base.where(or_(User.email.ilike(like), User.full_name.ilike(like)))
+    base = filtered_users(q, role, status, kind)
     total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
     off, lim = _page(page, page_size)
     users = (await db.execute(base.order_by(User.created_at.desc()).offset(off).limit(lim))).scalars().all()
     ids = [u.id for u in users]
     scan_counts: dict[Any, int] = {}
+    plans: dict[Any, str] = {}
     if ids:
+        plans = dict(
+            (
+                await db.execute(
+                    select(Subscription.user_id, SubscriptionPlan.code)
+                    .join(SubscriptionPlan, SubscriptionPlan.id == Subscription.plan_id)
+                    .where(Subscription.user_id.in_(ids), Subscription.status.in_(ACTIVE))
+                )
+            ).all()
+        )
         scan_counts = dict(
             (
                 await db.execute(
@@ -165,6 +232,8 @@ async def list_users(
             "created_at": u.created_at,
             "last_login_at": u.last_login_at,
             "scan_count": int(scan_counts.get(u.id, 0)),
+            "plan": plans.get(u.id, "free"),
+            "verified": u.email_verified_at is not None,
         }
         for u in users
     ]

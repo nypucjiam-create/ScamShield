@@ -5,7 +5,7 @@
   multicast, reserved, ULA, IPv4-mapped/NAT64 forms and cloud metadata addresses)
 * the connection is pinned to the validated IP (Host header + TLS SNI keep the name), which
   defeats DNS rebinding between validation and connect
-* redirects are followed manually (max 3) and each hop is re-validated
+* redirects are followed manually (max 5) and each hop is re-validated
 * bounded time and body size, no cookies, no JavaScript, never submits forms
 """
 
@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
+import certifi
 import dns.asyncresolver
 import dns.exception
 import dns.resolver
@@ -30,7 +31,7 @@ from app.core.config import get_settings
 
 ALLOWED_PORTS = {80, 443}
 _NUMERIC_HOST = re.compile(r"^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}$", re.I)
-MAX_REDIRECTS = 3
+MAX_REDIRECTS = 5
 MAX_BODY = 512 * 1024
 USER_AGENT = "ScamShieldKZ-PassiveScanner/1.0 (+risk assessment; no crawling)"
 _EXTRA_BLOCKED = [
@@ -178,6 +179,7 @@ async def safe_get(
                 "Host": host if port in (80, 443) else f"{host}:{port}",
                 "User-Agent": USER_AGENT,
                 "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
+                "Accept-Language": "ru,kk;q=0.9,en;q=0.8",
             }
             ext = {"sni_hostname": host} if scheme == "https" else {}
             req = client.build_request("GET", pinned, headers=headers, extensions=ext)
@@ -211,6 +213,9 @@ async def safe_get(
 async def tls_certificate(host: str, ip: str, timeout: float = 4.0) -> dict[str, Any]:
     """Fetch and verify the TLS certificate (handshake only; nothing is requested)."""
     ctx = ssl.create_default_context()
+    ctx.load_verify_locations(
+        certifi.where()
+    )  # the system store alone can be incomplete (Windows, slim images)
     try:
         reader, writer = await asyncio.wait_for(
             asyncio.open_connection(ip, 443, ssl=ctx, server_hostname=host), timeout=timeout

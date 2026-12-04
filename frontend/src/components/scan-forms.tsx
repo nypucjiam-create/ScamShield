@@ -5,8 +5,8 @@ import { ImageUp, Lock, X } from "lucide-react";
 import { api, ApiError, type ScanResponse, type ScanType } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { canUse, useSession } from "@/lib/session";
-import { Button, cx, ErrorBox, Field, Input, LinkButton, Notice, Segmented, Select, Textarea } from "./ui";
-import { VerdictScale } from "./verdict";
+import { cueFor, doneCue } from "./mood";
+import { Button, cx, ErrorBox, Field, Input, LinkButton, Segmented, Select, Textarea } from "./ui";
 
 const MAX_IMAGE = 5 * 1024 * 1024;
 const MAX_EML = 2 * 1024 * 1024;
@@ -42,18 +42,18 @@ function FileDrop({
   return (
     <Field label={label} hint={hint} error={tooBig ? d.errors.file_too_large : null}>
       {file ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-field bg-surface pl-3 text-sm">
           <span className="truncate text-fg">{t(d.scan.chosen, { f: file.name })}</span>
           <button
             type="button"
-            className="rounded p-1 text-muted hover:text-fg"
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:text-fg"
             onClick={() => {
               onFile(null);
               if (ref.current) ref.current.value = "";
             }}
             aria-label={d.scan.removeFile}
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden />
           </button>
         </div>
       ) : (
@@ -71,11 +71,11 @@ function FileDrop({
             pick(e.dataTransfer.files?.[0]);
           }}
           className={cx(
-            "flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-8 text-sm transition",
-            over ? "border-accent bg-accent-soft text-fg" : "border-line-strong bg-surface text-muted hover:border-accent",
+            "flex min-h-28 w-full cursor-pointer items-center justify-center gap-3 rounded-3xl border border-dashed px-4 py-6 text-sm transition-colors",
+            over ? "border-accent bg-accent-soft text-fg" : "border-field bg-surface text-muted hover:border-accent hover:text-fg",
           )}
         >
-          <ImageUp className="size-6" aria-hidden />
+          <ImageUp className="size-5" aria-hidden />
           {d.scan.dropHint}
         </button>
       )}
@@ -87,13 +87,13 @@ function FileDrop({
 export function LockedModule() {
   const { d, href } = useI18n();
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-surface px-6 py-8 shadow-panel">
-      <div className="rounded-xl bg-accent-soft p-2.5 text-accent">
-        <Lock className="size-5" aria-hidden />
-      </div>
+    <div className="flex flex-col items-start gap-4 rounded-lg bg-surface-2 px-5 py-6">
       <div>
-        <p className="font-semibold text-fg">{d.scan.lockedTitle}</p>
-        <p className="mt-1 max-w-lg text-sm text-muted">{d.scan.lockedText}</p>
+        <p className="flex items-center gap-2 text-lg font-semibold text-fg">
+          <Lock className="size-4 shrink-0" aria-hidden />
+          {d.scan.lockedTitle}
+        </p>
+        <p className="mt-1 max-w-[60ch] text-muted">{d.scan.lockedText}</p>
       </div>
       <LinkButton href={href("/app/billing")}>{d.common.upgrade}</LinkButton>
     </div>
@@ -101,7 +101,7 @@ export function LockedModule() {
 }
 
 /** Authenticated scanner form for one module. Calls onResult with the API response. */
-export function ScanForm({ type, onResult }: { type: ScanType; onResult: (r: ScanResponse) => void }) {
+export function ScanForm({ type, onResult }: { type: ScanType; onResult: (r: ScanResponse, sourceText: string) => void }) {
   const { d, t, locale } = useI18n();
   const { me, refresh } = useSession();
   const [text, setText] = useState("");
@@ -124,6 +124,7 @@ export function ScanForm({ type, onResult }: { type: ScanType; onResult: (r: Sca
     if (type === "qr" && !file) return setErr(new ApiError(422, { code: "empty_input" }));
     if ((type === "email" || type === "ad") && !hasText && !file) return setErr(new ApiError(422, { code: "empty_input" }));
     setBusy(true);
+    const started = performance.now();
     try {
       let res: ScanResponse;
       if (type === "url" || type === "website") {
@@ -147,9 +148,11 @@ export function ScanForm({ type, onResult }: { type: ScanType; onResult: (r: Sca
         }
         res = await api<ScanResponse>(`/scans/${type}`, { method: "POST", form: fd });
       }
-      onResult(res);
+      doneCue(cueFor(res.result.risk_category), started);
+      onResult(res, type === "qr" ? "" : text.trim());
       void refresh();
     } catch (e2) {
+      doneCue("error", started);
       setErr(e2);
     } finally {
       setBusy(false);
@@ -178,7 +181,7 @@ export function ScanForm({ type, onResult }: { type: ScanType; onResult: (r: Sca
       {type === "email" ? (
         <>
           <Field label={d.scan.emailRaw} htmlFor={id}>
-            <Textarea id={id} className="min-h-48 font-mono text-xs" placeholder={d.scan.emailPlaceholder} value={text} onChange={(e) => setText(e.target.value)} maxLength={200000} />
+            <Textarea id={id} className="min-h-48" placeholder={d.scan.emailPlaceholder} value={text} onChange={(e) => setText(e.target.value)} maxLength={200000} />
           </Field>
           <FileDrop accept=".eml,message/rfc822" file={file} onFile={setFile} label={d.scan.emailFile} maxBytes={MAX_EML} />
         </>
@@ -219,129 +222,105 @@ export function ScanForm({ type, onResult }: { type: ScanType; onResult: (r: Sca
           <span className="text-sm text-muted">{t(d.scan.quota, { used: me.usage_today, limit })}</span>
         ) : null}
       </div>
-      <p className="text-xs text-muted">{d.scan.privacy}</p>
+      <p className="max-w-[65ch] text-sm text-muted">{d.scan.privacy}</p>
     </form>
   );
 }
 
-/** Landing-page hero scanner: URL or message, guest-friendly, compact verdict. */
-export function GuestScanner({ onResult }: { onResult?: (r: ScanResponse) => void }) {
+/** A first check of a link or a message, no account needed. The parent shows the result. */
+export function GuestScanner({
+  onResult,
+  note,
+  className,
+}: {
+  onResult: (r: ScanResponse | null, sourceText: string) => void;
+  note?: React.ReactNode;
+  className?: string;
+}) {
   const { d, locale } = useI18n();
   const [mode, setMode] = useState<"url" | "message">("url");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
-  const [res, setRes] = useState<ScanResponse | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!value.trim()) return setErr(new ApiError(422, { code: "empty_input" }));
     setBusy(true);
     setErr(null);
+    const started = performance.now();
     try {
       const r =
         mode === "url"
           ? await api<ScanResponse>("/scans/url", { method: "POST", body: { url: value.trim(), locale }, personal: true })
           : await api<ScanResponse>("/scans/message", { method: "POST", body: { text: value, locale }, personal: true });
-      setRes(r);
-      onResult?.(r);
+      doneCue(cueFor(r.result.risk_category), started);
+      onResult(r, value.trim());
     } catch (e2) {
+      doneCue("error", started);
       setErr(e2);
     } finally {
       setBusy(false);
     }
   }
 
-  const r = res?.result;
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-panel sm:p-6">
-      <form onSubmit={submit} className="space-y-4" noValidate>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Segmented
-            label={d.scan.title}
-            value={mode}
-            onChange={(m) => {
-              setMode(m);
-              setValue("");
-              setRes(null);
-              setErr(null);
-            }}
-            options={[
-              { value: "url", label: d.landing.tabUrl },
-              { value: "message", label: d.landing.tabMessage },
-            ]}
-          />
-          <button
-            type="button"
-            className="text-sm font-medium text-accent underline-offset-2 hover:underline"
-            onClick={() => setValue(mode === "url" ? d.landing.exampleUrl : d.landing.exampleMessage)}
-          >
-            {d.landing.example}
-          </button>
-        </div>
-        {mode === "url" ? (
-          <Input
-            aria-label={d.scan.urlLabel}
-            type="url"
-            inputMode="url"
-            spellCheck={false}
-            autoComplete="off"
-            className="h-12 font-mono text-sm"
-            placeholder={d.scan.urlPlaceholder}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            maxLength={2048}
-          />
-        ) : (
-          <Textarea
-            aria-label={d.scan.messageLabel}
-            className="min-h-28"
-            placeholder={d.scan.messagePlaceholder}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            maxLength={5000}
-          />
-        )}
-        <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" size="lg" loading={busy}>
-            {busy ? d.scan.checking : d.scan.submit}
-          </Button>
-          <span className="text-sm text-muted">{d.landing.guestNote}</span>
-        </div>
-      </form>
-
-      <div className="mt-6 border-t border-line pt-5" aria-live="polite">
-        <VerdictScale score={r ? r.risk_score : null} category={r?.risk_category} />
-        {err ? (
-          <div className="mt-4">
-            <ErrorBox error={err} />
-          </div>
-        ) : null}
-        {r ? (
-          <div className="mt-4 space-y-3">
-            <p className="text-lg font-semibold text-fg">
-              <span className="tabular-nums">{r.risk_score}/100</span> · {d.risk.verdicts[r.risk_category]}
-            </p>
-            {r.indicators.filter((i) => i.kind === "risk").length ? (
-              <ul className="space-y-1.5 text-sm text-fg">
-                {r.indicators
-                  .filter((i) => i.kind === "risk")
-                  .slice(0, 4)
-                  .map((i) => (
-                    <li key={i.code} className="flex gap-2">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-warn" aria-hidden />
-                      {i.title}
-                    </li>
-                  ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted">{d.result.nothingFound}</p>
-            )}
-            {r.recommendations?.[0] ? <Notice tone="info">{r.recommendations[0].text}</Notice> : null}
-            <p className="text-xs text-muted">{d.risk.notGuarantee}</p>
-          </div>
-        ) : null}
+    <form onSubmit={submit} className={cx("space-y-4", className)} noValidate>
+      <Segmented
+        label={d.scan.title}
+        value={mode}
+        onChange={(m) => {
+          setMode(m);
+          setValue("");
+          setErr(null);
+          onResult(null, "");
+        }}
+        options={[
+          { value: "url", label: d.landing.tabUrl },
+          { value: "message", label: d.landing.tabMessage },
+        ]}
+      />
+      {mode === "url" ? (
+        <Input
+          aria-label={d.scan.urlLabel}
+          aria-invalid={err ? true : undefined}
+          type="url"
+          inputMode="url"
+          spellCheck={false}
+          autoComplete="off"
+          className="h-14 text-lg"
+          placeholder={d.scan.urlPlaceholder}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={2048}
+        />
+      ) : (
+        <Textarea
+          aria-label={d.scan.messageLabel}
+          aria-invalid={err ? true : undefined}
+          className="min-h-36 text-lg"
+          placeholder={d.scan.messagePlaceholder}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={5000}
+        />
+      )}
+      {err ? <ErrorBox error={err} /> : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button type="submit" size="lg" loading={busy} className="max-sm:w-full">
+          {busy ? d.scan.checking : d.scan.submit}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="lg"
+          className="max-sm:w-full"
+          onClick={() => setValue(mode === "url" ? d.landing.exampleUrl : d.landing.exampleMessage)}
+        >
+          {d.landing.example}
+        </Button>
       </div>
-    </div>
+      {note ? <p className="text-sm text-muted">{note}</p> : null}
+    </form>
   );
 }

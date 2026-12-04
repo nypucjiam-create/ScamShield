@@ -51,7 +51,7 @@ async def scan_url(
     parsed = parse_url(body.url)  # validate before consuming anything
 
     async def run() -> Analysis:
-        a, _ = await analyze_url(body.url, network=svc.network_enabled())
+        a, _ = await analyze_url(body.url, network=svc.network_enabled(), fetch=True)
         return a
 
     return await svc.execute_scan(

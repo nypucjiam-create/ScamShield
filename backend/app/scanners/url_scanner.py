@@ -1,6 +1,7 @@
-"""URL scanner: passive lexical, brand, DNS, TLS, domain-age, reputation and ML analysis.
+"""URL scanner: address, brand, DNS, TLS, domain age, reputation and ML checks, and the page behind the link.
 
-The page content is NEVER fetched by this scanner (see website scanner for a single passive GET).
+With `fetch` the page is opened once through SafeNet (redirects included, scripts never run, forms never sent)
+and the place where the link really ends is checked as well.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from urllib.parse import unquote, urlsplit
 
 import dns.exception
 import dns.resolver
+import httpx
 
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -20,7 +22,16 @@ from app.core.settings_store import get_setting
 from app.ml import inference
 from app.risk.engine import Analysis
 from app.scanners import intel, registry
-from app.scanners.safenet import BlockedTarget, ip_is_public, is_ip_literal, resolve, tls_certificate
+from app.scanners.page_inspector import LOOKALIKE_CODES, analyze_page, client_redirect, host_of, same_site
+from app.scanners.safenet import (
+    BlockedTarget,
+    SafeResponse,
+    ip_is_public,
+    is_ip_literal,
+    resolve,
+    safe_get,
+    tls_certificate,
+)
 
 MAX_URL_LEN = 2048
 _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
@@ -215,6 +226,10 @@ def _brand(p: ParsedUrl, a: Analysis) -> dict[str, Any] | None:
     return None
 
 
+async def _nothing() -> list[dict[str, Any]]:
+    return []
+
+
 async def _network(p: ParsedUrl, a: Analysis, official: dict[str, Any] | None) -> None:
     settings = get_settings()
     if not settings.scan_network_enabled:
@@ -241,8 +256,11 @@ async def _network(p: ParsedUrl, a: Analysis, official: dict[str, Any] | None) -
     a.artifacts["resolved_ip_count"] = len(ips)
 
     tls_info: dict[str, Any] | None = None
-    if p.scheme == "https" and public_ips:
+    if (p.scheme == "https" or p.scheme_missing) and public_ips:
         tls_info = await tls_certificate(p.host, public_ips[0])
+        if p.scheme_missing and tls_info.get("valid") is not True:
+            tls_info = None  # nobody claimed https for this address
+    if tls_info:
         if tls_info.get("valid") is True:
             a.check("tls_certificate", "ok", "tls")
             age = tls_info.get("age_days")
@@ -274,6 +292,9 @@ async def _network(p: ParsedUrl, a: Analysis, official: dict[str, Any] | None) -
             a.check("domain_age", "ok", "rdap")
             age = rd["age_days"]
             a.artifacts["domain_age_days"] = age
+            a.artifacts["domain_registered"] = rd.get("registered")
+            if age > 3 * 365:
+                a.add("domain_established", 1.0, source="rdap", age_days=age)
             if age < 30:
                 a.add("domain_recently_registered", 1.0, source="rdap", age_days=age)
             elif age < 180:
@@ -284,9 +305,19 @@ async def _network(p: ParsedUrl, a: Analysis, official: dict[str, Any] | None) -
             a.check("domain_age", "unavailable", "rdap")
             a.limit("domain_age_unknown")
 
-    rep = await intel.reputation(p.normalized)
-    if not rep:
+    filters, keyed = await asyncio.gather(
+        intel.dns_filters(p.host) if ips and not is_ip_literal(p.host) else _nothing(),
+        intel.reputation(p.normalized),
+    )
+    rep = filters + keyed
+    if filters:
+        a.limit("dns_filters_used")
+    if not any(r["status"] == "ok" for r in rep):
         a.limit("no_external_reputation")
+    if rep:
+        a.artifacts["reputation"] = [
+            {"name": r["name"], "status": r["status"], "listed": bool(r.get("listed"))} for r in rep
+        ]
     for r in rep:
         a.check(r["name"], r["status"], "external")
         if r.get("listed"):
@@ -317,7 +348,101 @@ def _ml(p: ParsedUrl, a: Analysis) -> None:
         )
 
 
-async def analyze_url(raw: str, *, network: bool = True) -> tuple[Analysis, ParsedUrl]:
+def looks_personal(p: ParsedUrl) -> bool:
+    """One-time links (password reset, unsubscribe, invitations) carry a long token. Opening one may use it up."""
+    parts = [*p.path.split("/"), *re.split(r"[&=]", p.query)]
+    return any(len(x) >= 24 and re.search(r"\d", x) and re.search(r"[a-z]", x, re.I) for x in parts)
+
+
+async def _open(p: ParsedUrl) -> SafeResponse:
+    """A link without a scheme is tried the way a browser does: https first."""
+    if p.scheme_missing:
+        try:
+            return await safe_get("https://" + p.normalized.split("://", 1)[1])
+        except (httpx.HTTPError, OSError):
+            pass
+    return await safe_get(p.normalized)
+
+
+async def _inspect(p: ParsedUrl, a: Analysis, official: dict[str, Any] | None) -> str | None:
+    """Open the page and analyse it. Returns the address where the link ends."""
+    if not get_settings().scan_network_enabled:
+        a.check("http_fetch", "skipped", "http")
+        a.limit("network_checks_disabled")
+        a.limit("page_content_not_fetched")
+        return None
+    lookalike = any(f.code in LOOKALIKE_CODES for f in a.findings)
+    a.limit("website_passive_only")
+    try:
+        resp = await asyncio.wait_for(_open(p), timeout=15)
+        page = analyze_page(
+            a,
+            resp.url,
+            resp.status,
+            resp.headers,
+            resp.body,
+            resp.chain,
+            official,
+            lookalike,
+            truncated=resp.truncated,
+        )
+        a.check("http_fetch", "ok", "http", detail=f"HTTP {resp.status}")
+        a.limit("page_cloaking_possible")
+        onward = client_redirect(page, resp.url) if page else None
+        if onward and not same_site(host_of(onward), host_of(resp.url)):
+            chain = [*resp.chain]
+            try:
+                resp = await asyncio.wait_for(safe_get(onward), timeout=10)
+            except (BlockedTarget, httpx.HTTPError, TimeoutError, OSError):
+                return None
+            analyze_page(
+                a,
+                resp.url,
+                resp.status,
+                resp.headers,
+                resp.body,
+                [*chain, *resp.chain],
+                official,
+                lookalike,
+                truncated=resp.truncated,
+            )
+        return resp.url
+    except BlockedTarget as exc:
+        a.check("http_fetch", "error", "http", detail=f"blocked: {exc.reason}")
+    except (httpx.HTTPError, httpx.InvalidURL, TimeoutError, OSError, ValueError) as exc:
+        a.check("http_fetch", "error", "http", detail=type(exc).__name__)
+    a.limit("website_unreachable")
+    return None
+
+
+async def _destination(p: ParsedUrl, a: Analysis, final: str, official: dict[str, Any] | None) -> None:
+    """The link ends on another site: that site gets the same checks, and decides what trust is left."""
+    end, dp = await analyze_url(final, network=True, fetch=False)
+    end_official = registry.official_brand_for(dp.host)
+    a.artifacts["destination"] = {
+        "host": dp.host_unicode or dp.host,
+        "official_brand": end_official["name"] if end_official else None,
+        "domain_age_days": end.artifacts.get("domain_age_days"),
+        "domain_registered": end.artifacts.get("domain_registered"),
+        "tls": end.artifacts.get("tls"),
+    }
+    a.check("destination", "ok", "http", detail=dp.host)
+    short = p.registered in set(registry.lists()["shorteners"])
+    # A copy that forwards visitors to the real bank must not borrow the bank's good name; a short link may.
+    trust = {"official_domain", "domain_established"}
+    a.findings.extend(f for f in end.findings if f.code not in trust or (short and end_official))
+    if not end_official:
+        # An official address that forwards elsewhere no longer vouches for the place where it ends.
+        a.findings = [f for f in a.findings if f.code not in trust]
+        if official:
+            a.add("web_redirect_offdomain", 1.0, source="http", start=p.registered, final=dp.registered)
+    if short:
+        for f in a.findings:
+            if f.code == "url_shortener":
+                f.strength = min(f.strength, 0.4)  # the real address is known now
+
+
+async def analyze_url(raw: str, *, network: bool = True, fetch: bool = False) -> tuple[Analysis, ParsedUrl]:
     p = parse_url(raw)
     a = Analysis()
     a.artifacts["normalized_url"] = p.normalized
@@ -330,15 +455,37 @@ async def analyze_url(raw: str, *, network: bool = True) -> tuple[Analysis, Pars
     if official:
         a.artifacts["official_brand"] = official["name"]
         a.limit("brand_registry_unverified")
+    opens = fetch and network and p.scheme in ("http", "https")
+    final: str | None = None
     if network and p.host:
-        try:
-            await asyncio.wait_for(_network(p, a, official), timeout=12)
-        except (TimeoutError, BlockedTarget):
-            a.check("network", "error", "dns")
-            a.limit("network_check_failed")
+
+        async def guarded() -> None:
+            try:
+                await asyncio.wait_for(_network(p, a, official), timeout=12)
+            except (TimeoutError, BlockedTarget):
+                a.check("network", "error", "dns")
+                a.limit("network_check_failed")
+
+        if opens:
+            _, final = await asyncio.gather(guarded(), _inspect(p, a, official))
+        else:
+            await guarded()
+        if p.scheme_missing and final and final.startswith("https://"):
+            a.findings = [f for f in a.findings if f.code != "url_no_https"]  # it was only assumed
+        if final and not same_site(host_of(final), p.host):
+            try:
+                await asyncio.wait_for(_destination(p, a, final, official), timeout=12)
+            except (TimeoutError, AppError):
+                a.check("destination", "error", "http")
     elif official:
         a.add("official_domain", 0.7, source="registry", brand=official["name"], tls="not_checked")
     if not official:
         _ml(p, a)
-    a.limit("page_content_not_fetched")
+    if not opens:
+        if fetch and p.scheme not in ("http", "https"):
+            a.check("http_fetch", "not_applicable", "http")
+        a.limit("page_content_not_fetched")
+        if fetch and not network:
+            a.check("http_fetch", "skipped", "http")
+            a.limit("network_checks_disabled")
     return a, p

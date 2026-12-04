@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowUpRight, AtSign, Check, Globe, Link2, Mail, Megaphone, MessageSquareText, Phone, QrCode } from "lucide-react";
-import { api, type Plan, type ScanType } from "@/lib/api";
+import { useEffect, useId, useState } from "react";
+import { ArrowUpRight, Check, Globe, Link2, Mail, Megaphone, MessageSquareText, Minus, Phone, Plus, QrCode } from "lucide-react";
+import { api, type Indicator, type Plan, type ScanResponse, type ScanType } from "@/lib/api";
+import { annotate } from "@/lib/highlight";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { AnnotatedText, MarkNumber } from "./annotated";
 import { GuestScanner } from "./scan-forms";
-import { Badge, Button, cx, ErrorBox, Field, Input, LinkButton, Notice, Panel, Select, Textarea } from "./ui";
+import { Badge, Button, cx, ErrorBox, Field, Input, LinkButton, Notice, Select, Textarea } from "./ui";
+import { VerdictBand, VerdictScale } from "./verdict";
 
 export const SCAN_ICONS: Record<ScanType, React.ComponentType<{ className?: string }>> = {
   url: Link2,
@@ -25,11 +28,15 @@ function Container({ children, className }: { children: React.ReactNode; classNa
 
 function PageTitle({ title, intro }: { title: string; intro?: string }) {
   return (
-    <div className="max-w-2xl pb-10 pt-14 sm:pt-20">
-      <h1 className="font-display text-3xl font-semibold leading-tight text-fg sm:text-4xl">{title}</h1>
+    <div className="max-w-2xl pb-10 pt-12 sm:pt-16">
+      <h1 className="hyphens-auto text-[2rem] font-semibold leading-[1.1] tracking-tight text-fg [overflow-wrap:anywhere] sm:text-[2.75rem]">{title}</h1>
       {intro ? <p className="mt-4 text-lg text-muted">{intro}</p> : null}
     </div>
   );
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="max-w-[24ch] text-[1.75rem] font-semibold text-fg sm:text-[2rem]">{children}</h2>;
 }
 
 function ModuleList({ types }: { types: ScanType[] }) {
@@ -40,18 +47,15 @@ function ModuleList({ types }: { types: ScanType[] }) {
         const Icon = SCAN_ICONS[tp];
         return (
           <li key={tp}>
-            <Link
-              href={href(`/app/scan/${tp}`)}
-              className="group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-4 py-5 transition-colors hover:bg-surface/60 sm:px-2"
-            >
-              <span className="flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-accent">
-                <Icon className="size-[18px]" />
-              </span>
+            <Link href={href(`/app/scan/${tp}`)} className="group grid grid-cols-[1.5rem_minmax(0,1fr)_auto] gap-x-4 py-5">
+              <Icon className="mt-0.5 size-5 text-accent" />
               <span>
-                <span className="block font-semibold text-fg">{d.scanTypes[tp].long}</span>
-                <span className="mt-1 block text-sm text-muted">{d.scanTypes[tp].text}</span>
+                <span className="block text-lg font-semibold leading-snug text-fg decoration-accent underline-offset-4 group-hover:underline">
+                  {d.scanTypes[tp].long}
+                </span>
+                <span className="mt-1 block max-w-[55ch] text-muted">{d.scanTypes[tp].text}</span>
               </span>
-              <ArrowUpRight className="mt-1 size-4 text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
+              <ArrowUpRight className="mt-1 size-5 text-muted transition-colors group-hover:text-accent" aria-hidden />
             </Link>
           </li>
         );
@@ -60,24 +64,18 @@ function ModuleList({ types }: { types: ScanType[] }) {
   );
 }
 
-function ModuleGrid() {
+function ModuleGrid({ as: H = "h3" }: { as?: "h2" | "h3" }) {
   const { d } = useI18n();
   const types = Object.keys(d.scanTypes) as ScanType[];
   const pro = types.filter((tp) => !FREE_TYPES.includes(tp));
   return (
-    <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
       <div>
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-fg">
-          <span className="size-2 rounded-full bg-ok" aria-hidden />
-          {d.landing.modulesFree}
-        </h3>
+        <H className="mb-3 font-medium text-muted">{d.landing.modulesFree}</H>
         <ModuleList types={FREE_TYPES} />
       </div>
       <div>
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-fg">
-          <span className="size-2 rounded-full bg-accent" aria-hidden />
-          {d.landing.modulesPro}
-        </h3>
+        <H className="mb-3 font-medium text-muted">{d.landing.modulesPro}</H>
         <ModuleList types={pro} />
       </div>
     </div>
@@ -86,91 +84,176 @@ function ModuleGrid() {
 
 /* ------------------------------------------------------------------ landing */
 
-export function Landing() {
-  const { d, href } = useI18n();
+/** A written sample shown before the first check: the product's idea, without a claimed score. */
+function SampleSheet() {
+  const { d, locale } = useI18n();
+  const marks: Indicator[] = d.landing.sampleMarks.map((s, i) => ({
+    code: `sample_${i}`,
+    category: "sample",
+    kind: "risk",
+    title: s.t,
+    description: s.d,
+    source: "rules",
+    evidence: { match: s.m },
+    contribution: i === 0 ? 10 : 20,
+  }));
+  const ann = annotate(d.landing.exampleMessage, marks);
   return (
     <>
-      <section className="hero-ground relative overflow-hidden border-b border-line">
-        <Container className="relative grid gap-10 pb-16 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:pb-24 lg:pt-20">
-          <div>
-            <h1 className="text-balance font-display text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] text-fg sm:text-[2.4rem] xl:text-[2.75rem]">{d.landing.heroTitle}</h1>
-            <p className="mt-5 max-w-xl text-pretty text-lg text-muted">{d.landing.heroText}</p>
-            <ul className="mt-8 grid max-w-xl gap-3 text-sm text-fg sm:grid-cols-3 sm:gap-4">
-              {d.landing.facts.map((x) => (
-                <li key={x} className="flex items-start gap-2 border-t border-line pt-3">
-                  <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                  <span>{x}</span>
-                </li>
-              ))}
-            </ul>
+      <h2 className="font-medium text-muted">{d.landing.sampleTitle}</h2>
+      <div lang={locale === "kk" ? "kk" : "ru"} className="mt-3">
+        <AnnotatedText segments={ann.segments} className="text-xl sm:text-2xl sm:leading-[1.75]" />
+      </div>
+      <ol className="mt-6 divide-y divide-line border-t border-line">
+        {marks.map((m, i) => {
+          const n = ann.numbers.get(i);
+          return (
+            <li key={m.code} className="flex gap-4 py-3.5">
+              {n ? <MarkNumber n={n} tone={(m.contribution ?? 0) >= 15 ? "danger" : "caution"} /> : null}
+              <div>
+                <p className="font-semibold text-fg">{m.title}</p>
+                <p className="mt-0.5 text-muted">{m.description}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="border-t border-line pt-3.5 text-sm text-muted">{d.landing.sampleNote}</p>
+    </>
+  );
+}
+
+/** The guest's own result: verdict, marked text, the heaviest reasons and the first next step. */
+function GuestResult({ res, source }: { res: ScanResponse; source: string }) {
+  const { d } = useI18n();
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const r = res.result;
+  const risks = r.indicators.filter((i) => i.kind === "risk");
+  const ann = annotate(source, risks);
+  const rows = risks
+    .map((ind, i) => ({ ind, n: ann.numbers.get(i) }))
+    .sort((a, b) => (a.n ?? 999) - (b.n ?? 999))
+    .slice(0, Math.max(4, ann.numbers.size));
+  return (
+    <div>
+      <VerdictBand score={r.risk_score} category={r.risk_category} />
+      <div className="px-1 pt-5">
+        <AnnotatedText segments={ann.segments} idPrefix={uid} className="max-h-72 overflow-y-auto" />
+        {rows.length ? (
+          <ul className="mt-5 divide-y divide-line border-t border-line">
+            {rows.map(({ ind, n }) => (
+              <li key={ind.code} id={n ? `${uid}-${n}` : undefined} tabIndex={n ? -1 : undefined} className="ss-target flex gap-4 py-3.5">
+                {n ? <MarkNumber n={n} tone={(ind.contribution ?? 0) >= 15 ? "danger" : "caution"} /> : null}
+                <div>
+                  <p className="font-semibold text-fg">{ind.title}</p>
+                  {ind.description ? <p className="mt-0.5 text-muted">{ind.description}</p> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-muted">{d.result.nothingFound}</p>
+        )}
+        {r.recommendations?.[0] ? (
+          <div className="border-t border-line pt-4">
+            <p className="font-semibold text-fg">{d.result.todo}</p>
+            <p className="mt-1 text-fg">{r.recommendations[0].text}</p>
           </div>
-          <GuestScanner />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function Landing() {
+  const { d, href } = useI18n();
+  const [shown, setShown] = useState<{ res: ScanResponse; source: string } | null>(null);
+  return (
+    <>
+      <section>
+        <Container className="grid gap-x-14 gap-y-12 pb-16 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pb-24">
+          <div>
+            <h1 className="text-[2.25rem] font-bold leading-[1.08] tracking-[-0.025em] text-fg sm:text-[2.75rem] xl:text-[3.25rem]">
+              {d.landing.heroTitle}
+            </h1>
+            <p className="mt-4 max-w-[48ch] text-lg text-muted">{d.landing.heroText}</p>
+            <GuestScanner
+              className="mt-8"
+              note={d.landing.guestNote}
+              onResult={(res, source) => setShown(res ? { res, source } : null)}
+            />
+          </div>
+          <div aria-live="polite" className="min-w-0 self-start rounded-lg border border-line bg-surface p-5 sm:p-7">
+            {shown ? <GuestResult key={shown.source} res={shown.res} source={shown.source} /> : <SampleSheet />}
+          </div>
         </Container>
       </section>
 
-      <section>
+      <section className="border-t border-line">
         <Container className="py-16 sm:py-20">
-          <h2 className="font-display text-2xl font-semibold text-fg">{d.landing.howTitle}</h2>
-          <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          <SectionTitle>{d.landing.howTitle}</SectionTitle>
+          <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
             {d.landing.how.map((s, i) => (
-              <li key={s.t} className="flex gap-4">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-accent/40 font-display text-sm text-accent">{i + 1}</span>
-                <div>
-                  <p className="font-semibold text-fg">{s.t}</p>
-                  <p className="mt-1 text-sm text-muted">{s.d}</p>
-                </div>
+              <li key={s.t}>
+                <p className="text-lg font-semibold text-fg">
+                  {i + 1}. {s.t}
+                </p>
+                <p className="mt-1.5 text-muted">{s.d}</p>
               </li>
             ))}
           </ol>
         </Container>
       </section>
 
-      <section>
-        <Container className="pb-16 sm:pb-20">
-          <h2 className="mb-8 max-w-2xl font-display text-2xl font-semibold text-fg">{d.landing.modulesTitle}</h2>
-          <ModuleGrid />
-        </Container>
-      </section>
-
-      <section className="border-y border-line bg-surface/50">
-        <Container className="grid gap-12 py-16 sm:py-20 lg:grid-cols-2">
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-fg">{d.landing.kzTitle}</h2>
-            <ul className="mt-6 space-y-4">
-              {d.landing.kz.map((x) => (
-                <li key={x} className="flex gap-3 text-fg">
-                  <Check className="mt-1 size-4 shrink-0 text-accent" aria-hidden />
-                  <span>{x}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-fg">{d.landing.honestTitle}</h2>
-            <p className="mt-6 text-muted">{d.landing.honestText}</p>
-            <div className="mt-6 rounded-xl border border-line bg-surface p-4">
-              <p className="text-sm font-medium text-fg">{d.risk.verdicts.low}</p>
-              <p className="mt-1 text-sm text-muted">{d.risk.notGuarantee}</p>
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      <section>
+      <section className="border-t border-line bg-surface">
         <Container className="py-16 sm:py-20">
-          <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <h2 className="text-balance font-display text-2xl font-semibold leading-tight text-fg sm:text-3xl">{d.landing.ctaTitle}</h2>
-              <p className="mt-3 text-lg text-muted">{d.landing.ctaText}</p>
+          <SectionTitle>{d.landing.modulesTitle}</SectionTitle>
+          <div className="mt-8">
+            <ModuleGrid />
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-accent text-accent-ink dark:bg-surface-2 dark:text-fg">
+        <Container className="grid gap-x-14 gap-y-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <h2 className="max-w-[18ch] text-[1.75rem] font-semibold sm:text-[2rem]">{d.landing.kzTitle}</h2>
+          <ul className="space-y-5 text-lg">
+            {d.landing.kz.map((x) => (
+              <li key={x} className="max-w-[60ch]">
+                {x}
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      <section>
+        <Container className="grid gap-x-14 gap-y-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <SectionTitle>{d.landing.honestTitle}</SectionTitle>
+          <div>
+            <p className="max-w-[60ch] text-lg text-fg">{d.landing.honestText}</p>
+            <div className="mt-8 max-w-xl">
+              <VerdictScale score={null} />
+              <p className="mt-4 font-semibold text-fg">{d.risk.verdicts.low}</p>
+              <p className="mt-1 text-muted">{d.risk.notGuarantee}</p>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-3">
-              <LinkButton href={href("/register")} size="lg">
-                {d.common.startFree}
-              </LinkButton>
-              <LinkButton href={href("/pricing")} variant="secondary" size="lg">
-                {d.nav.pricing}
-              </LinkButton>
-            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-t border-line">
+        <Container className="flex flex-col items-start gap-8 pt-16 sm:pt-20 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <SectionTitle>{d.landing.ctaTitle}</SectionTitle>
+            <p className="mt-3 text-lg text-muted">{d.landing.ctaText}</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <LinkButton href={href("/register")} size="lg">
+              {d.common.startFree}
+            </LinkButton>
+            <LinkButton href={href("/pricing")} variant="secondary" size="lg">
+              {d.nav.pricing}
+            </LinkButton>
           </div>
         </Container>
       </section>
@@ -185,11 +268,11 @@ export function FeaturesPage() {
   return (
     <Container>
       <PageTitle title={d.features.title} intro={d.features.intro} />
-      <dl className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+      <dl className="divide-y divide-line border-y border-line">
         {d.features.items.map((f) => (
-          <div key={f.t} className="border-t border-line pt-5">
-            <dt className="font-semibold text-fg">{f.t}</dt>
-            <dd className="mt-2 text-muted">{f.d}</dd>
+          <div key={f.t} className="grid gap-x-14 gap-y-1 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <dt className="text-lg font-semibold text-fg">{f.t}</dt>
+            <dd className="max-w-[65ch] text-muted">{f.d}</dd>
           </div>
         ))}
       </dl>
@@ -202,7 +285,7 @@ export function ToolsPage() {
   return (
     <Container>
       <PageTitle title={d.tools.title} intro={d.tools.intro} />
-      <ModuleGrid />
+      <ModuleGrid as="h2" />
     </Container>
   );
 }
@@ -210,9 +293,21 @@ export function ToolsPage() {
 /* ------------------------------------------------------------------ pricing */
 
 const FALLBACK_PRICES: Record<string, number> = { free: 0, pro: 2990, business: 19990 };
+const PLAN_CODES = ["free", "pro", "business"] as const;
+type PlanCode = (typeof PLAN_CODES)[number];
+
+function YesNo({ on }: { on: boolean }) {
+  const { d } = useI18n();
+  return (
+    <>
+      {on ? <Check className="size-5 text-accent" aria-hidden /> : <Minus className="size-5 text-muted" aria-hidden />}
+      <span className="sr-only">{on ? d.common.yes : d.common.no}</span>
+    </>
+  );
+}
 
 export function PricingPage() {
-  const { d, t, href, kzt } = useI18n();
+  const { d, t, href, kzt, num } = useI18n();
   const { me } = useSession();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   useEffect(() => {
@@ -220,78 +315,164 @@ export function PricingPage() {
       .then(setPlans)
       .catch(() => setPlans(null));
   }, []);
-  const codes = ["free", "pro", "business"] as const;
+
+  const c = d.pricing.compare;
+  const cols = PLAN_CODES.map((code) => {
+    const plan = plans?.find((p) => p.code === code);
+    return {
+      code,
+      plan,
+      name: plan?.name ?? code[0].toUpperCase() + code.slice(1),
+      price: plan?.price_kzt ?? FALLBACK_PRICES[code],
+      current: me?.plan.code === code,
+      copy: d.pricing.plans[code],
+    };
+  });
+  const ready = cols.every((x) => x.plan);
+
+  const number = (v: number | undefined) => (v ? num(v) : <YesNo on={false} />);
+  const modules = (m: string[] | undefined) =>
+    (m?.length ?? 0) >= Object.keys(d.scanTypes).length ? c.all : (m ?? []).map((x) => d.scanTypes[x as ScanType]?.name ?? x).join(", ");
+  const rows: { label: string; cell: (p: Plan) => React.ReactNode }[] = [
+    { label: c.rows.daily, cell: (p) => number(p.entitlements.daily_scan_limit) },
+    { label: c.rows.modules, cell: (p) => modules(p.entitlements.modules) },
+    { label: c.rows.history, cell: (p) => number(p.entitlements.history_days) },
+    { label: c.rows.seats, cell: (p) => number(p.entitlements.seats) },
+    { label: c.rows.pdf, cell: (p) => <YesNo on={!!p.entitlements.pdf_reports} /> },
+    { label: c.rows.bulk, cell: (p) => number(p.entitlements.bulk_max) },
+    { label: c.rows.api, cell: (p) => <YesNo on={!!p.entitlements.api_access} /> },
+    { label: c.rows.org, cell: (p) => <YesNo on={!!p.entitlements.org_reports} /> },
+  ];
+
+  const choose = (code: PlanCode, name: string) =>
+    code === "free" ? (
+      <LinkButton href={href(me ? "/app" : "/register")} variant="secondary" className="w-full">
+        {me ? d.nav.openApp : d.common.startFree}
+      </LinkButton>
+    ) : (
+      <LinkButton href={href(me ? "/app/billing" : `/register?plan=${code}`)} variant={code === "pro" ? "primary" : "secondary"} className="w-full">
+        {t(d.pricing.choose, { plan: name })}
+      </LinkButton>
+    );
+  const points = (list: string[]) => (
+    <ul className="space-y-2">
+      {list.map((p) => (
+        <li key={p} className="flex gap-2.5 text-fg">
+          <Check className="mt-1 size-4 shrink-0 text-accent" aria-hidden />
+          {p}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <Container>
       <PageTitle title={d.pricing.title} intro={d.pricing.intro} />
-      <div className="grid gap-5 lg:grid-cols-3">
-        {codes.map((code) => {
-          const plan = plans?.find((p) => p.code === code);
-          const price = plan?.price_kzt ?? FALLBACK_PRICES[code];
-          const limit = plan?.entitlements.daily_scan_limit;
-          const current = me?.plan.code === code;
-          const featured = code === "pro";
-          const copy = d.pricing.plans[code];
-          return (
-            <Panel key={code} className={cx("flex flex-col p-6", featured && "border-accent/60")}>
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-semibold text-fg">{plan?.name ?? code[0].toUpperCase() + code.slice(1)}</h2>
-                {current ? <Badge tone="accent">{d.pricing.current}</Badge> : null}
-              </div>
-              <p className="mt-1 text-sm text-muted">{copy.tagline}</p>
-              <p className="mt-6 flex items-baseline gap-1.5">
-                <span className="font-display text-3xl font-semibold tabular-nums text-fg">{kzt(price)}</span>
-                <span className="text-sm text-muted">{d.common.perMonth}</span>
-              </p>
-              {typeof limit === "number" ? <p className="mt-1 text-sm text-muted">{t(d.pricing.perDay, { n: limit })}</p> : null}
-              <ul className="mt-6 flex-1 space-y-2.5 text-sm">
-                {copy.points.map((p) => (
-                  <li key={p} className="flex gap-2.5 text-fg">
-                    <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                    {p}
-                  </li>
+
+      <table className="hidden w-full table-fixed border-collapse text-left md:table">
+        <caption className="sr-only">{c.title}</caption>
+        <thead>
+          <tr className="align-top">
+            {/* The label column is matched by an empty one on the right, so the three plans sit in the middle of the page. */}
+            <td className="w-[15%]" />
+            {cols.map((x) => (
+              <th key={x.code} scope="col" className="px-5 pb-5 font-normal">
+                <span className="flex min-h-8 flex-wrap items-center gap-2">
+                  <span className="text-xl font-semibold text-fg">{x.name}</span>
+                  {x.current ? <Badge tone="accent">{d.pricing.current}</Badge> : null}
+                </span>
+                <span className="mt-1 block text-sm text-muted">{x.copy.tagline}</span>
+              </th>
+            ))}
+            <td className="w-[15%]" aria-hidden />
+          </tr>
+          <tr>
+            <td />
+            {cols.map((x) => (
+              <td key={x.code} className="px-5 pb-6">
+                <p>
+                  <span className="text-[2rem] font-semibold leading-none tabular-nums text-fg">{kzt(x.price)}</span>{" "}
+                  <span className="text-sm text-muted">{d.common.perMonth}</span>
+                </p>
+                <div className="mt-5">{choose(x.code, x.name)}</div>
+              </td>
+            ))}
+            <td aria-hidden />
+          </tr>
+        </thead>
+        <tbody>
+          {ready ? (
+            rows.map((r) => (
+              <tr key={r.label} className="border-t border-line">
+                <th scope="row" className="py-3.5 pr-4 font-normal text-muted">
+                  {r.label}
+                </th>
+                {cols.map((x) => (
+                  <td key={x.code} className="px-5 py-3.5 text-fg">
+                    {x.plan ? r.cell(x.plan) : null}
+                  </td>
                 ))}
-              </ul>
-              <div className="mt-8">
-                {code === "free" ? (
-                  <LinkButton href={href(me ? "/app" : "/register")} variant="secondary" className="w-full">
-                    {me ? d.nav.openApp : d.common.startFree}
-                  </LinkButton>
-                ) : (
-                  <LinkButton href={href(me ? "/app/billing" : `/register?plan=${code}`)} variant={featured ? "primary" : "secondary"} className="w-full">
-                    {t(d.pricing.choose, { plan: plan?.name ?? code })}
-                  </LinkButton>
-                )}
-              </div>
-            </Panel>
-          );
-        })}
+                <td aria-hidden />
+              </tr>
+            ))
+          ) : (
+            <tr className="border-t border-line align-top">
+              <th scope="row" className="py-5 pr-4 font-normal text-muted">
+                {c.title}
+              </th>
+              {cols.map((x) => (
+                <td key={x.code} className="px-5 py-5">
+                  {points(x.copy.points)}
+                </td>
+              ))}
+              <td aria-hidden />
+            </tr>
+          )}
+        </tbody>
+      </table>
+
+      <div className="divide-y divide-line border-y border-line md:hidden">
+        {cols.map((x) => (
+          <section key={x.code} className="py-7">
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-fg">
+              {x.name}
+              {x.current ? <Badge tone="accent">{d.pricing.current}</Badge> : null}
+            </h2>
+            <p className="mt-1 text-muted">{x.copy.tagline}</p>
+            <p className="mt-4">
+              <span className="text-[2rem] font-semibold leading-none tabular-nums text-fg">{kzt(x.price)}</span>{" "}
+              <span className="text-sm text-muted">{d.common.perMonth}</span>
+            </p>
+            {x.plan?.entitlements.daily_scan_limit ? (
+              <p className="mt-1 text-muted">{t(d.pricing.perDay, { n: x.plan.entitlements.daily_scan_limit })}</p>
+            ) : null}
+            <div className="mt-5">{points(x.copy.points)}</div>
+            <div className="mt-6">{choose(x.code, x.name)}</div>
+          </section>
+        ))}
       </div>
-      <Notice tone="info" className="mt-6">
+
+      <Notice tone="info" className="mt-8">
         {d.pricing.sandboxNote}
       </Notice>
       <section className="mt-16 max-w-3xl">
-        <h2 className="font-display text-xl font-semibold text-fg">{d.pricing.faqTitle}</h2>
-        <Faq items={d.pricing.faq} />
+        <SectionTitle>{d.pricing.faqTitle}</SectionTitle>
+        <Faq items={d.pricing.faq} className="mt-6" />
       </section>
     </Container>
   );
 }
 
-function Faq({ items }: { items: { q: string; a: string }[] }) {
+function Faq({ items, className }: { items: { q: string; a: string }[]; className?: string }) {
   return (
-    <div className="mt-6 divide-y divide-line border-y border-line">
+    <div className={cx("divide-y divide-line border-y border-line", className)}>
       {items.map((f) => (
-        <details key={f.q} className="group py-4">
-          <summary className="cursor-pointer list-none font-medium text-fg marker:hidden">
-            <span className="flex items-center justify-between gap-4">
-              {f.q}
-              <span className="text-muted transition group-open:rotate-45" aria-hidden>
-                +
-              </span>
-            </span>
+        <details key={f.q} className="group">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-medium text-fg hover:text-accent [&::-webkit-details-marker]:hidden">
+            {f.q}
+            <Plus className="size-5 shrink-0 text-muted transition-transform duration-150 group-open:rotate-45" aria-hidden />
           </summary>
-          <p className="mt-2 text-muted">{f.a}</p>
+          <p className="max-w-[65ch] pb-5 text-muted">{f.a}</p>
         </details>
       ))}
     </div>
@@ -305,16 +486,14 @@ export function AboutPage() {
   return (
     <Container>
       <PageTitle title={d.about.title} />
-      <div className="prose-ss max-w-2xl text-lg text-fg">
+      <div className="prose-ss text-lg text-fg">
         {d.about.body.map((p) => (
           <p key={p}>{p}</p>
         ))}
+        <h2>{d.about.dataTitle}</h2>
+        <p>{d.about.dataText}</p>
+        <p className="text-base text-muted">{d.landing.disclaimer}</p>
       </div>
-      <div className="mt-12 max-w-2xl rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-semibold text-fg">{d.about.dataTitle}</h2>
-        <p className="mt-2 text-muted">{d.about.dataText}</p>
-      </div>
-      <p className="mt-8 max-w-2xl text-sm text-muted">{d.landing.disclaimer}</p>
     </Container>
   );
 }
@@ -324,21 +503,21 @@ export function HelpPage() {
   return (
     <Container>
       <PageTitle title={d.help.title} intro={d.help.intro} />
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Faq items={d.help.faq} />
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-danger/40 bg-danger-soft p-5">
-            <p className="flex items-center gap-2 font-semibold text-fg">
-              <Phone className="size-4 text-danger" aria-hidden />
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {/* Someone who has just lost money needs this before the questions. */}
+        <aside className="space-y-6 lg:order-2">
+          <div className="rounded-lg bg-danger-soft p-5">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-fg">
+              <Phone className="size-5 shrink-0 text-danger" aria-hidden />
               {d.help.urgentTitle}
-            </p>
-            <p className="mt-2 text-sm text-fg/90">{d.help.urgentText}</p>
+            </h2>
+            <p className="mt-2 text-fg">{d.help.urgentText}</p>
           </div>
-          <Link href={href("/contact")} className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-5 text-fg hover:border-line-strong">
-            <AtSign className="size-4 text-accent" aria-hidden />
+          <LinkButton href={href("/contact")} variant="secondary">
             {d.nav.contact}
-          </Link>
+          </LinkButton>
         </aside>
+        <Faq items={d.help.faq} className="lg:order-1 lg:self-start" />
       </div>
     </Container>
   );
@@ -352,14 +531,14 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
   return (
     <Container>
       <PageTitle title={kind === "privacy" ? d.legal.privacyTitle : d.legal.termsTitle} intro={d.legal.updated} />
-      <Notice tone="warn" className="mb-10 max-w-3xl">
+      <Notice tone="warn" className="max-w-3xl">
         {d.common.draftBanner}
       </Notice>
-      <div className="prose-ss max-w-3xl text-fg">
+      <div className="prose-ss text-fg">
         {sections.map((s) => (
           <section key={s.h}>
             <h2>{s.h}</h2>
-            <p className="text-muted">{s.p}</p>
+            <p>{s.p}</p>
           </section>
         ))}
       </div>
@@ -401,14 +580,14 @@ export function ContactPage() {
   return (
     <Container>
       <PageTitle title={d.contact.title} intro={d.contact.intro} />
-      <div className="max-w-xl">
+      <div className="max-w-xl" aria-live="polite">
         {sent ? (
           <Notice tone="info" title={d.contact.sent}>
             {d.contact.sentText}
           </Notice>
         ) : (
-          <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-panel">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <form onSubmit={submit} className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <Field label={d.contact.name} htmlFor="c-name">
                 <Input id="c-name" value={form.name} onChange={set("name")} maxLength={120} autoComplete="name" />
               </Field>
@@ -429,7 +608,7 @@ export function ContactPage() {
               <Textarea id="c-msg" required value={form.message} onChange={set("message")} maxLength={4000} />
             </Field>
             {err ? <ErrorBox error={err} /> : null}
-            <Button type="submit" loading={busy}>
+            <Button type="submit" size="lg" loading={busy} className="max-sm:w-full">
               {d.contact.send}
             </Button>
           </form>

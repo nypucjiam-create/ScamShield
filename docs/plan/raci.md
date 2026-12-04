@@ -1,29 +1,35 @@
-# RACI matrix and stakeholder register
+# RACI и топология команд (ЛЗ 5)
 
-> Names are **TO BE COMPLETED WITH REAL PARTICIPANTS**. Roles are proposed.
+R — выполняет, **A — отвечает за результат (ровно один в строке)**, C — консультирует, I — информируется.
 
-R = Responsible, A = Accountable, C = Consulted, I = Informed
+Роли распределены на членов команды: *заполнить ФИО*. В команде из одного человека PM выполняет роли разработчиков и QA, а буква A остаётся у той роли, что указана.
 
-| Activity | Sponsor | PM | Backend dev | Frontend dev | ML/QA | Legal advisor | Users |
-|---|---|---|---|---|---|---|---|
-| Scope and priorities | A | R | C | C | C | I | C |
-| Architecture decisions | I | A | R | R | C | | |
-| Risk engine and scanners | I | A | R | | C | | |
-| ML models and evaluation | I | A | C | | R | | |
-| UI, i18n, accessibility | I | A | | R | C | | C |
-| Security and privacy | I | A | R | R | C | C | |
-| Legal pages, compliance | A | R | | | | C | I |
-| Testing and verification | I | A | R | R | R | | C |
-| Release | A | R | R | R | C | | I |
+| Артефакт / решение | Спонсор | PM | Backend | Frontend | QA / DevOps | Юрист заказчика | ИБ заказчика | Эксплуатация заказчика |
+|---|---|---|---|---|---|---|---|---|
+| Устав и бизнес-кейс | **A** | R | C | C | C | I | I | I |
+| Бэклог и приоритеты | C | **A** | C | C | C | | | |
+| Требования и НФТ | C | **A** | R | R | R | C | C | C |
+| Архитектурные решения (ADR) | I | C | **A** | R | C | | C | |
+| Сканеры и движок рисков | | I | **A** | | C | | C | |
+| Интерфейс и локализация | I | C | C | **A** | C | | | |
+| Модель угроз и отчёты сканеров безопасности | I | I | R | R | **A** | | C | |
+| Чек-лист соответствия (ПДн, Закон № 94-V) | I | **A** | R | | | C | C | |
+| Конвейер CI и метрики DORA | | I | C | C | **A** | | | |
+| План тестов и UAT | C | **A** | R | R | R | | | C |
+| Решение о выпуске релиза | I | **A** | C | C | R | | C | I |
+| Решение об откате релиза | I | **A** | R | R | R | | | I |
+| Перенос данных заказчика (1.7.1) | C | I | **A** | | R | C | | C |
+| Передача в эксплуатацию (1.7.3) | I | **A** | R | | R | | C | R |
+| Бюджет и SoW | **A** | R | | | | C | | |
 
-## Stakeholder register
-| Stakeholder | Interest | Influence | Engagement |
-|---|---|---|---|
-| Course instructor | Methodology, deliverables | High | Weekly status |
-| End users (individuals) | Fast, clear checks in their language | Medium | Usability tests (planned) |
-| Small businesses | Team use, API, reports | Medium | Interviews (planned) |
-| Banks / telcos / government bodies | Brand misuse, accuracy | High | **No contact made; no partnership claimed** |
-| Lawyer (personal data) | Compliance with Law No. 94-V | High | Review of drafts (planned) |
-| Native Kazakh reviewer | Translation quality | Medium | Review checklist in `docs/i18n-review.md` |
+**Проверка построчно:** в каждой из 15 строк ровно одна A.
 
-Interviews and feedback: TO BE COMPLETED WITH REAL PARTICIPANTS.
+## Топология команд (Team Topologies)
+| Тип | Кто | Что делает для нас |
+|---|---|---|
+| Stream-aligned | Команда ScamShield (PM, backend, frontend, QA/DevOps) | Делает ценность для пользователя сквозь все слои |
+| Platform | ИТ-служба вуза или эксплуатация заказчика; GitHub (Actions, Projects) как внешняя платформа | Выдаёт сервер, сеть, доступы; CI-раннеры |
+| Enabling | Преподаватель; носитель казахского языка; юрист по ПДн | Временно помогают освоить методику, проверить переводы и правовые вопросы |
+| Complicated subsystem | Нет отдельной команды. Движок рисков и ML ведёт backend | — |
+
+Стейкхолдеры и план коммуникаций — [stakeholders.md](../requirements/stakeholders.md).

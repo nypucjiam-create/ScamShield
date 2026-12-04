@@ -89,14 +89,34 @@ LIMITATIONS: dict[str, dict[str, str]] = {
         "kk": "Суреттен танылған мәтінде қателер болуы мүмкін.",
     },
     "website_passive_only": {
-        "en": "Only a single passive request was made; no forms were submitted and no vulnerability scanning was performed.",
-        "ru": "Выполнен только один пассивный запрос; формы не отправлялись, сканирование уязвимостей не проводилось.",
-        "kk": "Тек бір пассивті сұраныс жасалды; формалар жіберілмеді, осалдықтар сканерленбеді.",
+        "en": "The page was opened the way a visitor would, once: scripts were not run, forms were not sent and vulnerabilities were not scanned.",
+        "ru": "Страница открыта один раз, как обычный посетитель: скрипты не запускались, формы не отправлялись, уязвимости не сканировались.",
+        "kk": "Бет кәдімгі келуші сияқты бір рет ашылды: скрипттер іске қосылмады, формалар жіберілмеді, осалдықтар сканерленбеді.",
     },
     "website_unreachable": {
         "en": "The website could not be reached, so its content was not analysed.",
         "ru": "Сайт недоступен, поэтому его содержимое не анализировалось.",
         "kk": "Сайтқа қол жеткізу мүмкін болмады, мазмұны талданбады.",
+    },
+    "page_js_rendered": {
+        "en": "The page is built by scripts, so most of its content could not be read.",
+        "ru": "Страница собирается скриптами, поэтому большую часть содержимого прочитать не удалось.",
+        "kk": "Бет скрипттермен құрастырылады, сондықтан мазмұнының көп бөлігін оқу мүмкін болмады.",
+    },
+    "page_cloaking_possible": {
+        "en": "A fraudulent site can show an automatic check a different page than it shows a person.",
+        "ru": "Мошеннический сайт может показать автоматической проверке не ту страницу, что человеку.",
+        "kk": "Алаяқ сайт автоматты тексеруге адамға көрсететінінен басқа бет көрсетуі мүмкін.",
+    },
+    "link_not_opened_personal": {
+        "en": "A link with a personal code was not opened, because opening it could use it up.",
+        "ru": "Ссылка с личным кодом не открывалась: открытие могло бы её использовать.",
+        "kk": "Жеке коды бар сілтеме ашылмады: ашу оны жарамсыз етуі мүмкін еді.",
+    },
+    "dns_filters_used": {
+        "en": "The site name, without the rest of the address, was checked against the Cloudflare and Quad9 threat filters. Not being listed does not prove that a site is safe.",
+        "ru": "Имя сайта, без остального адреса, сверено с фильтрами угроз Cloudflare и Quad9. Отсутствие в списке не доказывает безопасность.",
+        "kk": "Сайт атауы (мекенжайдың қалған бөлігінсіз) Cloudflare және Quad9 қауіп сүзгілерімен салыстырылды. Тізімде болмауы қауіпсіздікті дәлелдемейді.",
     },
     "brand_registry_unverified": {
         "en": "The official-domain registry is curated by ScamShield and must be verified with each organisation before production use.",

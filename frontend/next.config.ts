@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
   // (see docs/adr/0011-frontend-i18n-and-rendering.md).
   output: "standalone",
   poweredByHeader: false,
+  devIndicators: { position: "bottom-right" },
   turbopack: {
     rules: {
       "*.css": {

@@ -41,15 +41,18 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://scamshield:scamshield-dev-password@localhost:5432/scamshield"
     redis_url: str = ""
+    # Sign-ups allowed per IP per hour. A local e2e run registers ~20 test users from one address.
+    register_limit_per_hour: int = 10
 
     scan_network_enabled: bool = True
     scan_http_timeout_seconds: float = 5.0
     enable_rdap: bool = True
+    enable_dns_filters: bool = True  # only the host name is sent, to Cloudflare and Quad9
     google_safe_browsing_api_key: str = ""
     urlhaus_auth_key: str = ""
     tesseract_cmd: str = ""
 
-    llm_provider: Literal["none", "ollama", "openai_compatible"] = "none"
+    llm_provider: Literal["none", "ollama", "openai_compatible", "gemini"] = "none"
     llm_base_url: str = "http://localhost:11434"
     llm_model: str = "llama3.1:8b"
     llm_api_key: str = ""
@@ -66,6 +69,7 @@ class Settings(BaseSettings):
 
     run_background_jobs: bool = True
     trust_forwarded_for: bool = False  # true only behind a trusted reverse proxy (compose sets it)
+    trusted_proxy_hops: int = Field(default=1, ge=1)  # proxies that append to X-Forwarded-For
 
     @field_validator("cors_origins", mode="before")
     @classmethod

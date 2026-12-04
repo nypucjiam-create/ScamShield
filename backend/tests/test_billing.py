@@ -218,3 +218,22 @@ async def test_billing_requires_login_and_csrf(client, app):
     ) as raw:
         r = await raw.post("/api/v1/billing/checkout", json={"plan": "pro"})
         assert r.status_code == 403 and r.json()["code"] == "csrf_failed"
+
+
+async def test_card_summary_is_checked_and_not_stored(client):
+    await register(client)
+    url = f"/api/v1/sandbox-pay/sessions/{(await _checkout(client))['session_id']}/complete"
+    card = {"last4": "4242", "length": 16, "exp_month": 1, "exp_year": 2020}
+    expired = await client.post(url, json={"outcome": "success", "card": card})
+    assert expired.status_code == 422 and expired.json()["code"] == "card_expired"
+    too_long = await client.post(
+        url, json={"outcome": "success", "card": {**card, "length": 20, "exp_year": 2099}}
+    )
+    assert too_long.status_code == 422
+    full_number = await client.post(
+        url, json={"outcome": "success", "card": {**card, "last4": "4242424242424242"}}
+    )
+    assert full_number.status_code == 422
+    ok = await client.post(url, json={"outcome": "success", "card": {**card, "exp_year": 2099}})
+    assert ok.status_code == 200 and ok.json()["status"] == "succeeded"
+    assert "4242" not in ok.text

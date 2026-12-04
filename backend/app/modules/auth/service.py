@@ -14,7 +14,6 @@ from app.core.errors import AppError
 from app.core.middleware import CSRF_COOKIE
 from app.core.security import (
     create_access_token,
-    hash_password,
     new_token,
     sha256_hex,
     utcnow,
@@ -148,10 +147,10 @@ async def revoke_all_sessions(
     await db.execute(q.values(revoked_at=utcnow()))
 
 
-def new_user(email: str, password: str, full_name: str, locale: str) -> User:
+def new_user(email: str, password_hash: str, full_name: str, locale: str) -> User:
     return User(
         email=email.lower().strip(),
-        password_hash=hash_password(password),
+        password_hash=password_hash,
         full_name=full_name.strip(),
         locale=locale,
     )

@@ -140,6 +140,7 @@ class Report(UUIDPk, Base):
     kind: Mapped[str] = mapped_column(String(24), nullable=False)  # scan_pdf | org_summary_pdf | history_csv
     format: Mapped[str] = mapped_column(String(8), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    locale: Mapped[str | None] = mapped_column(String(2))
     file_path: Mapped[str] = mapped_column(String(400), nullable=False)
     size_bytes: Mapped[int] = mapped_column(default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

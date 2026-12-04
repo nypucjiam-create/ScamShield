@@ -35,7 +35,7 @@ Format: context → decision → consequences. Status is one of Proposed / Accep
 *Decision:* argon2id; 15-min JWT in an httpOnly cookie; 14-day rotating refresh with reuse detection; CSRF double-submit for cookie requests; `X-API-Key` (HMAC-hashed, shown once) for org API access.
 
 ## 0007 Payments
-*Decision:* only a local sandbox provider ships. No card fields exist anywhere. Real providers plug into the same interface after a separate security and legal review.
+*Decision:* only a local sandbox provider ships. The sandbox checkout page has demo card fields for realism, but the full number and CVV never leave the browser: only last 4 digits, length and expiry are sent, checked and dropped, never stored (`backend/app/modules/billing/sandbox.py`). Real providers plug into the same interface after a separate security and legal review.
 
 ## 0008 Tenant isolation
 *Decision:* every org query goes through membership checks; foreign IDs return 404. Cross-tenant tests guard it. RLS is a hardening follow-up.

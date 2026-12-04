@@ -12,6 +12,18 @@
 
 All compose ports bind to 127.0.0.1 except nginx.
 
+## Before a demo or a test run (check the environment first)
+Added after the [2026-12-04 incident](../qa/postmortems/2026-12-04-db-auth.md): with Docker stopped, a native PostgreSQL 18 Windows service on port 5432 answered instead of the compose database, and register/login returned 500.
+
+```powershell
+docker info --format '{{.ServerVersion}}'            # must print a version; otherwise start Docker Desktop
+Get-NetTCPConnection -LocalPort 5432 -State Listen | ForEach-Object { (Get-Process -Id $_.OwningProcess).Path }
+# expected: com.docker.backend / wslrelay; if it is ...\PostgreSQL\18\bin\postgres.exe, stop that service:
+# Stop-Service postgresql-x64-18   (needs an admin shell)
+docker compose up -d --build
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/ready   # checks.database must be "ok" before you start
+```
+
 ## Proposed SLOs (targets, not measured history)
 | SLI | Target |
 |---|---|

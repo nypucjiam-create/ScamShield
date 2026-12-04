@@ -1,46 +1,82 @@
-# Project charter: ScamShield KZ
+# Устав проекта ScamShield KZ (ЛЗ 3)
 
-> Fields marked **TO BE COMPLETED WITH REAL PARTICIPANTS** require real names, signatures or decisions. Nothing here records an approval that has not happened.
+> Спонсор и заказчик — учебная модель (реального заказчика нет), подписи ставятся на защите. Документ не фиксирует согласования, которых не было.
 
-| Field | Value |
+| Поле | Значение |
 |---|---|
-| Project | ScamShield KZ: "Check. Protect. Prevent." |
-| Type | Educational SaaS MVP (IT project management course, 15 weeks) |
-| Sponsor | TO BE COMPLETED WITH REAL PARTICIPANTS |
-| Project manager | TO BE COMPLETED WITH REAL PARTICIPANTS |
-| Start / target MVP date | TO BE COMPLETED WITH REAL PARTICIPANTS |
+| Проект | ScamShield KZ — «Проверь. Защити. Предотврати.» |
+| Тип | Учебный SaaS MVP, курс «Управление IT-проектами», 15 недель |
+| Спонсор | Преподаватель курса Байбулова М.Г. в роли спонсора (учебная модель: реального заказчика нет) |
+| Руководитель проекта | Жуматаев Нурислам, группа АЖ-45 |
+| Преподаватель | Байбулова М.Г. |
+| Старт / дата MVP | 2026-09-07 (неделя 1 курса) / 2026-11-26 (MVP M1–M5 собран, проверен в [mvp-verification.md](../qa/mvp-verification.md)) |
 
-## Problem
-Kazakhstan residents and small businesses receive fake bank, delivery, government-service and marketplace messages that ask for codes, card details or prepayment. Most people have no quick way to check a link or message before they act, especially in Kazakh.
+## 1. Цели (измеримые)
+1. Сократить ручную проверку подозрительных обращений у заказчика **с 6 до 1,8 ч в неделю к 2027-03-31** ([бизнес-кейс](business-case.md), §1).
+2. MVP проверяет URL, сообщения, QR, сайты, письма и объявления на KK/RU/EN. Каждый балл риска объясняется индикатором с доказательством. Проверка: автотесты движка рисков и UAT ([uat-scenarios.md](../qa/uat-template.md)).
+3. Проверка сообщения без внешних запросов укладывается в p95 < 800 мс при 10 пользователях (НФТ-01, k6).
+4. Нет HIGH/CRITICAL уязвимостей в отчётах Trivy и утечек по gitleaks на ветке `main`.
 
-## Objectives (to be confirmed by the sponsor)
-1. Ship an MVP that checks URLs, messages, QR codes, websites, emails and ads in KK/RU/EN and explains every finding.
-2. Keep every score explainable: each point of risk is traced to an indicator with evidence.
-3. Offer three plans (Free / Pro 2,990 ₸ / Business 19,990 ₸) with a working sandbox checkout.
-4. Meet the security baseline: OWASP Top 10 mapping, SSRF protection, no raw sensitive input stored.
+## 2. Границы
+**Входит:** шесть сканеров, движок рисков, ML-классификаторы, объяснения LLM (опционально), учётные записи и роли, подписки (песочница), рабочее пространство Business и API, админ-панель, Docker, CI, тесты, документация.
 
-## Scope
-**In:** six scanners, risk engine, ML classifiers, optional LLM explanations, accounts and RBAC, subscriptions (sandbox), Business workspace and API, admin panel, Docker, CI, tests, documentation.
-**Out:** real payment provider, mobile apps, browser extension, malware sandbox, deepfake detection, Telegram bot.
+**Не входит:** реальный платёжный провайдер, мобильные приложения, расширение браузера, песочница для вредоносных файлов, распознавание дипфейков, Telegram-бот, партнёрства с банками и госорганами.
 
-## Deliverables
-Working application (repository), verification record, architecture decisions, threat model, PM document set, final presentation.
+## 3. Допущения
+- Тарифы и лимиты — гипотезы, они хранятся в БД.
+- Команда из 3 студентов (Жуматаев Н., Аймагамбетова Н., Ашимов А.), около 8 ч в неделю на человека ([capacity.md](capacity.md)).
+- Казахские тексты интерфейса проверит носитель языка до показа пользователям.
+- Хостинг — локальный стенд до решения спонсора о VPS в РК.
 
-## Constraints
-Course time box; no budget for paid APIs; no licensed Kazakh/Russian scam corpus; legal pages must be reviewed by a lawyer before launch; no claims of partnership with banks or government bodies.
+## 4. Ограничения
+- Срок — семестр, 15 недель. Бюджета на платные API нет.
+- Нет лицензированного корпуса мошеннических сообщений на казахском и русском, поэтому синтетические данные помечены как синтетические.
+- Юридические страницы — черновики до проверки юристом.
+- Хранение персональных данных — на территории РК (Закон РК № 94-V, [чек-лист](../security/kz-compliance-notes.md)).
 
-## Assumptions
-Prices and limits are business hypotheses. A small team of 1–4 students. Local or student-tier hosting only.
+## 5. Стейкхолдеры
+Матрица влияния и интереса и план коммуникаций — в [stakeholders.md](../requirements/stakeholders.md).
 
-## Risks
-See [raid-log.md](raid-log.md). Related: [business-case.md](business-case.md), [wbs.md](wbs.md), [raci.md](raci.md), [release-plan.md](release-plan.md).
+| Группа | Интерес |
+|---|---|
+| Спонсор / заказчик (учебная модель: МФО «Пример», вымышлена) | Экономия времени, снижение ущерба |
+| Конечные пользователи (жители, сотрудники МСБ) | Быстрая понятная проверка на родном языке |
+| Преподаватель | Соответствие методичке, достоверность |
+| Команда | Учебный результат, портфолио |
+| Юрист / ответственный за персональные данные заказчика | Законность обработки данных |
 
-## Success criteria
-All MVP acceptance criteria verified with real command output in [../qa/mvp-verification.md](../qa/mvp-verification.md).
+## 6. Критерии успеха проекта
+1. Целевая метрика §1.1 достигнута по замеру через 4 недели после внедрения.
+2. Не меньше 7 из 8 сценариев UAT приняты внешними участниками.
+3. Все критерии приёмки MVP подтверждены выводом команд в [mvp-verification.md](../qa/mvp-verification.md) — **выполнено 2026-11-26**.
+4. Портфолио из 15 элементов сдано ([portfolio/README.md](../portfolio/README.md)).
 
-## Approval
-| Role | Name | Signature / date |
+## 7. Полномочия руководителя проекта
+- Сам меняет порядок задач в бэклоге и переносит работу между итерациями в пределах релиза.
+- Сам тратит резерв времени (15 % capacity) на риски из RAID.
+- Сам принимает решение об откате релиза (см. [release-plan](release-plan.md)).
+- **Не может без спонсора:** менять цели §1, переносить дату релиза больше чем на 1 неделю, тратить деньги (хостинг, платные API).
+
+## 8. Вехи
+| Веха | Критерий (проверяемый) | Плановая дата |
 |---|---|---|
-| Sponsor | TO BE COMPLETED WITH REAL PARTICIPANTS | |
-| Project manager | TO BE COMPLETED WITH REAL PARTICIPANTS | |
-| Instructor | TO BE COMPLETED WITH REAL PARTICIPANTS | |
+| Инкремент 1 — проверка ссылки и сообщения | Сценарии UAT-01…03 проходят на стенде | 2026-10-16 (неделя 6, план) |
+| Инкремент 2 — QR, сайт, письмо, объявление, отчёты | UAT-04…06 проходят, PDF с казахским текстом | 2026-11-13 (неделя 10, план) |
+| Инкремент 3 — тарифы, Business, админка | UAT-07…08 проходят, межарендные тесты дают 404 | 2026-12-11 (неделя 14, план) |
+| Защита | Портфолио из 15 элементов | неделя 15 |
+
+Подробно — [release-plan.md](release-plan.md).
+
+## 9. Порог эскалации
+Руководитель проекта поднимает вопрос к спонсору **в течение 1 рабочего дня**, если:
+- прогноз Monte Carlo P85 ([ЛЗ 6](../labs/md/%D0%9B%D0%97-06%20ScamShield%20KZ.md)) сдвигает релиз больше чем на **1 неделю**;
+- затраты превышают план больше чем на **10 %** ([бюджет](../labs/md/%D0%9B%D0%97-08%20ScamShield%20KZ.md));
+- риск с оценкой ≥ 12 (вероятность × влияние) из [RAID](raid-log.md) сработал;
+- найдена уязвимость HIGH/CRITICAL, которую нельзя закрыть за 2 дня.
+
+## 10. Согласование
+| Роль | ФИО | Подпись / дата |
+|---|---|---|
+| Спонсор | Байбулова М.Г. (роль спонсора) | подпись — на защите |
+| Руководитель проекта | Жуматаев Нурислам | |
+| Преподаватель | Байбулова М.Г. | |

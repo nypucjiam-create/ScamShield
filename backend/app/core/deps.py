@@ -60,10 +60,13 @@ class Principal:
 
 
 def client_ip(request: Request) -> str | None:
-    if get_settings().trust_forwarded_for:
-        fwd = request.headers.get("x-forwarded-for")
-        if fwd:
-            return fwd.split(",")[0].strip()[:64]
+    settings = get_settings()
+    if settings.trust_forwarded_for:
+        # Each proxy appends the address it saw, so only the last `hops` entries are ours.
+        # Everything to the left was written by the caller and would let a guest mint new quotas.
+        chain = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(chain) >= settings.trusted_proxy_hops:
+            return chain[-settings.trusted_proxy_hops][:64]
     return request.client.host if request.client else None
 
 

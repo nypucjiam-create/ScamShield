@@ -66,7 +66,7 @@ async def test_assistant_kb_mode_without_llm(client):
     assert lst[0]["id"] == conv["id"] and lst[0]["message_count"] == 2
 
 
-async def test_assistant_free_user_never_calls_llm_and_quota(client):
+async def test_assistant_free_user_gets_llm_chat_within_quota(client):
     fake = FakeProvider("Ответ модели.")
     set_provider_override(fake)
     await register(client)
@@ -76,7 +76,8 @@ async def test_assistant_free_user_never_calls_llm_and_quota(client):
             f"/api/v1/assistant/conversations/{conv['id']}/messages", json={"content": "QR код"}
         )
         assert r.status_code == 200
-    assert fake.calls == []  # Free plan: ai_advanced=False
+    assert len(fake.calls) == 10  # chat uses the LLM on every plan; the daily quota still caps it
+    assert r.json()["message"]["content"] == "Ответ модели."
     r = await client.post(
         f"/api/v1/assistant/conversations/{conv['id']}/messages", json={"content": "QR код"}
     )
@@ -194,7 +195,8 @@ async def test_pdf_requires_plan_and_renders_kazakh(make_client):
     dl = await pro.get(rep["download_url"])
     assert dl.status_code == 200 and dl.headers["content-type"] == "application/pdf"
     text = "".join(p.extract_text() for p in PdfReader(io.BytesIO(dl.content)).pages)
-    assert "тексеру есебі" in text and "Ұсыныстар" in text  # Kazakh-specific glyphs (Ұ) survive
+    assert "Тексеру есебі" in text and "тәуекел бағасы" in text  # Kazakh-specific glyphs (ә, ғ) survive
+    assert "Не істеу керек" in text  # recommendations come first
     assert (await pro.get("/api/v1/reports")).json()["items"][0]["id"] == rep["id"]
 
     # isolation: another user, and the free user, cannot see or download it
@@ -223,11 +225,54 @@ async def test_org_summary_pdf_business_only(client):
     assert r.status_code == 201, r.text
     dl = await client.get(r.json()["download_url"], headers=h)
     text = "".join(p.extract_text() for p in PdfReader(io.BytesIO(dl.content)).pages)
-    assert "Report Org" in text and "сводка организации" in text
+    assert "Report Org" in text and "Сводка организации" in text
     assert (
         await client.get(r.json()["download_url"])
     ).status_code == 404  # personal context can't see org report
     assert (await client.post("/api/v1/reports/org/summary", json={})).status_code == 400
+
+
+async def test_org_summary_counts_only_the_chosen_period(client, monkeypatch):
+    import uuid
+    from datetime import timedelta
+
+    from sqlalchemy import update
+
+    from app.core.timeutil import now_utc
+    from app.models import Scan
+    from app.modules.reports import router as reports_router
+
+    await register(client)
+    org = (await client.post("/api/v1/orgs", json={"name": "Period Org"})).json()
+    h = {"X-Org-Id": org["id"]}
+    co = await client.post(
+        "/api/v1/billing/checkout", json={"plan": "business", "organization_id": org["id"]}
+    )
+    await client.post(
+        f"/api/v1/sandbox-pay/sessions/{co.json()['session_id']}/complete", json={"outcome": "success"}
+    )
+    old = (await client.post("/api/v1/scans/message", json={"text": PHISH}, headers=h)).json()
+    await client.post("/api/v1/scans/message", json={"text": PHISH}, headers=h)
+    async with get_sessionmaker()() as db:
+        await db.execute(
+            update(Scan)
+            .where(Scan.id == uuid.UUID(old.get("scan_id") or old["id"]))
+            .values(created_at=now_utc() - timedelta(days=60))
+        )
+        await db.commit()
+
+    seen: list[dict] = []
+
+    def fake_pdf(*, org_name, data, locale):
+        seen.append(data)
+        return b"%PDF-1.4 fake"
+
+    monkeypatch.setattr(reports_router, "org_summary_pdf", fake_pdf)
+    r = await client.post("/api/v1/reports/org/summary", json={"days": 30}, headers=h)
+    assert r.status_code == 201, r.text
+    assert seen[0]["totals"]["scans"] == 1
+    assert sum(seen[0]["by_category"].values()) == 1
+    assert sum(seen[0]["by_type"].values()) == 1
 
 
 async def test_public_brands_and_contact(client):

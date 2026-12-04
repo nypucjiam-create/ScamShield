@@ -1,0 +1,178 @@
+/* The demo checkout. One sequence: details appear, the card turns over, the bank answers, the receipt prints.
+   globals.css shortens every animation under prefers-reduced-motion. */
+
+.pay-stage {
+  display: grid;
+  place-items: center;
+  min-height: 21rem;
+  padding: 1.75rem 0.25rem;
+  perspective: 1200px;
+}
+.pay-appear { animation: pay-appear 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes pay-appear { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---- card ---- */
+.pay-lean {
+  width: min(100%, 27rem);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+  transition: transform 260ms ease-out;
+  animation: pay-arrive 800ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes pay-arrive { from { opacity: 0; transform: translateY(40px) rotateX(24deg) scale(0.94); } }
+.pay-card {
+  position: relative;
+  aspect-ratio: 1.586;
+  transform-style: preserve-3d;
+  transition: transform 850ms cubic-bezier(0.6, 0.05, 0.2, 1);
+}
+.pay-card[data-phase="flip"] { transform: rotateY(180deg); }
+.pay-card[data-phase="work"] { animation: pay-float 1.4s ease-in-out 850ms infinite alternate; }
+@keyframes pay-float { to { transform: translateY(-9px); } }
+.pay-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: clamp(1rem, 5vw, 1.4rem) 1.6rem;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  color: #eef1fb;
+  background: #0e3733 radial-gradient(120% 90% at 100% 0%, #1d6b61 0%, #0e3733 45%, #0b2a27 100%);
+  box-shadow: 0 2px 6px rgb(10 14 32 / 0.25), 0 28px 50px -18px rgb(10 14 32 / 0.55);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.pay-back { transform: rotateY(180deg); }
+.pay-number { font-size: clamp(1.05rem, 4.8vw, 1.5rem); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; white-space: pre; overflow: hidden; }
+.pay-soft { opacity: 0.75; transition: opacity 500ms 900ms; }
+.pay-soft[data-filled="true"] { opacity: 1; }
+.pay-cvc { opacity: 0; transform: translateX(8px); transition: opacity 300ms, transform 300ms; }
+.pay-card[data-phase="flip"] .pay-cvc { opacity: 1; transform: none; transition-delay: 680ms; }
+.pay-sheen { position: absolute; inset: 0; border-radius: 1.1rem; overflow: hidden; pointer-events: none; }
+.pay-sheen::before {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  opacity: 0;
+}
+.pay-card[data-phase="fill"] .pay-sheen::before { animation: pay-sheen 1300ms ease-in-out 150ms; }
+@keyframes pay-sheen {
+  from { opacity: 1; }
+  to { opacity: 1; transform: translateX(320%) skewX(-18deg); }
+}
+
+/* ---- QR ---- */
+.pay-qr {
+  position: relative;
+  width: 15rem;
+  padding: 1.1rem;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  color: #0e3733;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(10 14 32 / 0.12), 0 24px 44px -18px rgb(10 14 32 / 0.4);
+}
+.pay-qr svg { display: block; fill: currentColor; }
+.pay-qr-cell {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 500ms, opacity 500ms;
+  transition-delay: calc(var(--i) * 14ms);
+  animation: pay-cell 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i) * 18ms);
+}
+@keyframes pay-cell { from { transform: scale(0); } }
+.pay-qr[data-phase="work"] .pay-qr-cell { transform: scale(0.45); opacity: 0.45; }
+.pay-qr-demo {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.4rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #fff;
+  background: #0e3733;
+}
+.pay-scan {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34%;
+  opacity: 0;
+  border-bottom: 2px solid #a81824;
+  background: linear-gradient(to top, rgb(163 22 33 / 0.22), transparent);
+}
+.pay-qr[data-phase="fill"] .pay-scan { animation: pay-scan 1650ms ease-in-out both; }
+@keyframes pay-scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  55% { opacity: 1; transform: translateY(195%); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+
+/* ---- the bank's answer ---- */
+.pay-step {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  color: var(--accent-ink);
+  transition: background-color 250ms, border-color 250ms;
+}
+.pay-step[data-state="now"] { border-color: var(--border); border-top-color: var(--accent); animation: pay-spin 800ms linear infinite; }
+.pay-step[data-state="done"] { background: var(--accent); border-color: var(--accent); animation: pay-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pay-step path {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 320ms 80ms;
+}
+.pay-step[data-state="done"] path { stroke: currentColor; stroke-dashoffset: 0; }
+@keyframes pay-spin { to { transform: rotate(360deg); } }
+@keyframes pay-pop { from { transform: scale(0.8); } }
+
+/* ---- outcome ---- */
+.pay-seal { position: relative; display: grid; place-items: center; }
+.pay-seal::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: 0; }
+.pay-seal[data-good="true"]::before { animation: pay-pulse 900ms ease-out 620ms; }
+.pay-seal[data-good="false"] { animation: pay-shake 480ms ease-in-out 420ms; }
+.pay-seal-ring,
+.pay-seal-mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: pay-draw 620ms cubic-bezier(0.6, 0, 0.2, 1) backwards;
+}
+.pay-seal-ring { transform: rotate(-90deg); transform-origin: center; }
+.pay-seal-mark { stroke-width: 6; animation-duration: 380ms; animation-delay: 520ms; }
+.pay-seal-x { position: absolute; animation: pay-appear 260ms ease-out 420ms backwards; }
+@keyframes pay-draw { from { stroke-dashoffset: 1.02; stroke-opacity: 0; } 1% { stroke-opacity: 1; } }
+@keyframes pay-pulse { from { opacity: 0.28; transform: scale(1); } to { opacity: 0; transform: scale(1.75); } }
+@keyframes pay-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.pay-late { animation: pay-appear 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 700ms backwards; }
+
+/* The receipt slides out of a slot line by line; its lower edge is torn. */
+.pay-receipt { overflow: hidden; border-top: 4px solid var(--accent); padding: 0 1.25rem 1.5rem; filter: drop-shadow(0 10px 14px rgb(10 14 32 / 0.14)); animation: pay-appear 480ms ease-out 700ms backwards; }
+.pay-paper {
+  --tooth: 10px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+  animation: pay-print 1500ms cubic-bezier(0.3, 0.6, 0.2, 1) 950ms backwards;
+}
+@keyframes pay-print { from { transform: translateY(-100%); } }

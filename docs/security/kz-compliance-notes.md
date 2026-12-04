@@ -13,4 +13,4 @@ Relevant law (to be verified by counsel): Law of the Republic of Kazakhstan No. 
 | Retention & deletion | 7/90/365-day retention per plan; account deletion anonymises the user | Required minimum/maximum periods |
 | Breach notification | Audit log and structured logs exist; no formal process yet | Notification deadlines and recipients |
 | Brand names | Registry of KZ brands used only to detect impersonation; UI states no affiliation | Trademark use review |
-| Payments | Sandbox only; no card data handled | Requirements for a real acquirer integration |
+| Payments | Sandbox only; the demo form sends only last 4 digits and expiry, which are checked and not stored; no full card number or CVV leaves the browser | Requirements for a real acquirer integration |

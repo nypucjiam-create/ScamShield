@@ -8,7 +8,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get inst
 COPY --from=ghcr.io/astral-sh/uv:0.8.4 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN UV_HTTP_TIMEOUT=300 uv sync --frozen --no-dev --no-install-project
 COPY . .
 RUN useradd --create-home --uid 10001 app && mkdir -p /app/var && chown -R app /app/var
 USER app

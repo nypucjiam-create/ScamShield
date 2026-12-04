@@ -16,13 +16,13 @@ from app.core.email import send_email
 from app.core.errors import AppError
 from app.core.ratelimit import get_limiter
 from app.core.security import (
-    hash_password,
+    hash_password_async,
     needs_rehash,
     new_token,
     sha256_hex,
     utcnow,
     validate_password_strength,
-    verify_password,
+    verify_password_async,
 )
 from app.models import Organization, OrganizationMember, PasswordResetToken, Session, User
 from app.modules.auth.schemas import ForgotIn, LoginIn, MeOut, OrgMembershipOut, RegisterIn, ResetIn, UserOut
@@ -76,7 +76,7 @@ async def register(
     db: AsyncSession = Depends(get_db),
     principal: Principal = Depends(get_principal),
 ) -> UserOut:
-    await get_limiter().enforce(f"register:{principal.ip_hash}", 10, 3600)
+    await get_limiter().enforce(f"register:{principal.ip_hash}", get_settings().register_limit_per_hour, 3600)
     if not body.accept_terms:
         raise AppError(
             422, "terms_not_accepted", "You must accept the terms", extra={"field": "accept_terms"}
@@ -88,7 +88,7 @@ async def register(
         raise AppError(
             409, "email_taken", "An account with this email already exists", extra={"field": "email"}
         )
-    user = new_user(email, body.password, body.full_name, body.locale)
+    user = new_user(email, await hash_password_async(body.password), body.full_name, body.locale)
     db.add(user)
     await db.flush()
     await grant_role(db, user, "free_user")
@@ -121,7 +121,7 @@ async def login(
             "Too many failed attempts. Try again later.",
             extra={"locked_until": user.locked_until.isoformat()},
         )
-    valid = verify_password(body.password, user.password_hash if user else None)
+    valid = await verify_password_async(body.password, user.password_hash if user else None)
     if user is None or not valid or not user.is_active or user.deleted_at is not None:
         if user is not None:
             user.failed_login_count += 1
@@ -136,7 +136,7 @@ async def login(
     user.locked_until = None
     user.last_login_at = now
     if needs_rehash(user.password_hash):
-        user.password_hash = hash_password(body.password)
+        user.password_hash = await hash_password_async(body.password)
     _, access, refresh = await create_session(db, user, principal)
     audit(db, "auth.login", actor_user_id=user.id, target_type="user", target_id=user.id)
     await db.commit()
@@ -238,7 +238,7 @@ async def reset_password(
     user = await db.get(User, tok.user_id)
     if user is None or not user.is_active or user.deleted_at is not None:
         raise AppError(400, "invalid_reset_token", "This reset link is invalid or has expired")
-    user.password_hash = hash_password(body.password)
+    user.password_hash = await hash_password_async(body.password)
     user.failed_login_count = 0
     user.locked_until = None
     tok.used_at = now

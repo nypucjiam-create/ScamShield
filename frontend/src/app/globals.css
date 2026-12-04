@@ -2,54 +2,71 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ScamShield KZ tokens. Dark ("Night") is the default; light is "Mist". */
+/* ScamShield KZ tokens: the admin panel's petrol and teal, shared by the whole app. Light is the fallback theme. */
 :root,
-[data-theme="dark"] {
-  --bg: #07142b;
-  --surface: #0d1f3d;
-  --surface-2: #122a50;
-  --border: rgb(148 178 220 / 0.16);
-  --border-strong: rgb(148 178 220 / 0.32);
-  --text: #e6eef8;
-  --muted: #9db0cc;
-  --accent: #22d3ee;
-  --accent-ink: #04202a;
-  --accent-soft: rgb(34 211 238 / 0.12);
-  --danger: #f87171;
-  --danger-soft: rgb(248 113 113 / 0.12);
-  --ok: #4ade80;
-  --warn: #fbbf24;
-  --risk-low: #16a34a;
-  --risk-moderate: #84cc16;
-  --risk-suspicious: #f59e0b;
-  --risk-high: #ef4444;
-  --risk-critical: #be123c;
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
-  color-scheme: dark;
+[data-theme="light"] {
+  --bg: #e8eeec;
+  --surface: #ffffff;
+  --surface-2: #f0f4f2;
+  --border: #dbe4e1;
+  --border-strong: #b3c2bd;
+  --field: #7b8a86;
+  --text: #0e1d1b;
+  --muted: #4f605c;
+  --accent: #0c4a45;
+  --accent-hover: #083733;
+  --accent-ink: #ffffff;
+  --accent-soft: #d4ece6;
+  --danger: #a81824;
+  --danger-soft: #fdeceb;
+  --ok: #17603f;
+  --warn: #8a5000;
+  --warn-soft: #fdf1dd;
+  --mark-danger: #ffc4bc;
+  --mark-danger-line: #b3261e;
+  --mark-caution: #ffd9a0;
+  --mark-caution-line: #b45309;
+  /* Low is a grey blue on purpose: green would read as a promise of safety. */
+  --risk-low: #4b5f78;
+  --risk-moderate: #6b6410;
+  --risk-suspicious: #8f5200;
+  --risk-high: #b23c0a;
+  --risk-critical: #a31621;
+  --risk-ink: #ffffff;
+  --shadow: 0 2px 6px rgb(19 26 48 / 0.08), 0 16px 40px -16px rgb(19 26 48 / 0.28);
+  color-scheme: light;
 }
 
-[data-theme="light"] {
-  --bg: #f3f6fb;
-  --surface: #ffffff;
-  --surface-2: #e9eff7;
-  --border: #d6e0ec;
-  --border-strong: #b7c6d9;
-  --text: #0a1a33;
-  --muted: #4a5d7a;
-  --accent: #0e7490;
-  --accent-ink: #ffffff;
-  --accent-soft: rgb(14 116 144 / 0.1);
-  --danger: #b91c1c;
-  --danger-soft: rgb(185 28 28 / 0.08);
-  --ok: #166534;
-  --warn: #b45309;
-  --risk-low: #15803d;
-  --risk-moderate: #4d7c0f;
-  --risk-suspicious: #b45309;
-  --risk-high: #dc2626;
-  --risk-critical: #9f1239;
-  --shadow: 0 1px 2px rgb(10 26 51 / 0.06), 0 12px 32px -20px rgb(10 26 51 / 0.25);
-  color-scheme: light;
+[data-theme="dark"] {
+  --bg: #081210;
+  --surface: #0f1d1b;
+  --surface-2: #162926;
+  --border: #20352f;
+  --border-strong: #37514b;
+  --field: #7d958f;
+  --text: #e6f2ee;
+  --muted: #9fb5af;
+  --accent: #86dccb;
+  --accent-hover: #a8eadc;
+  --accent-ink: #05201c;
+  --accent-soft: #14372f;
+  --danger: #ff8f95;
+  --danger-soft: #3c222c;
+  --ok: #7fd6a8;
+  --warn: #f0b35a;
+  --warn-soft: #3a2f1c;
+  --mark-danger: #6b241e;
+  --mark-danger-line: #ff8a8f;
+  --mark-caution: #5a3d10;
+  --mark-caution-line: #f0a94a;
+  --risk-low: #a8b6c6;
+  --risk-moderate: #d6cb5a;
+  --risk-suspicious: #f0a94a;
+  --risk-high: #ff9166;
+  --risk-critical: #ff8a8f;
+  --risk-ink: #10141f;
+  --shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -58,60 +75,154 @@
   --color-surface-2: var(--surface-2);
   --color-line: var(--border);
   --color-line-strong: var(--border-strong);
+  --color-field: var(--field);
   --color-fg: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-risk-low: var(--risk-low);
   --color-risk-moderate: var(--risk-moderate);
   --color-risk-suspicious: var(--risk-suspicious);
   --color-risk-high: var(--risk-high);
   --color-risk-critical: var(--risk-critical);
-  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-unbounded), var(--font-onest), ui-sans-serif, sans-serif;
-  --shadow-panel: var(--shadow);
+  --color-risk-ink: var(--risk-ink);
+  --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
+  --shadow-menu: var(--shadow);
 }
 
-html { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+html { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 body { background: var(--bg); color: var(--text); font-family: var(--font-sans); line-height: 1.55; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+/* A browser paints saved values on its own ground. An inset shadow covers it in either theme. */
+:is(input, textarea, select):-webkit-autofill { -webkit-text-fill-color: var(--text); caret-color: var(--text); box-shadow: 0 0 0 100rem var(--surface) inset; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Verdict scale marker: the one orchestrated motion in the product. */
-@keyframes verdict-in { from { left: 0%; opacity: 0; } }
-.verdict-marker { animation: verdict-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .verdict-marker { animation: none; }
+/* Headings: one family, weight and size carry the hierarchy. */
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; line-height: 1.2; }
+p { text-wrap: pretty; }
+
+/* The mark: the product's one signature, and its one authored motion. */
+.ss-mark {
+  color: inherit;
+  border-radius: 4px;
+  padding: 0.08em 0.18em;
+  margin: 0 -0.06em;
+  background-color: var(--mark-bg);
+  background-image: linear-gradient(var(--mark-line), var(--mark-line));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: mark-draw 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--mark-delay, 0ms);
+}
+.ss-mark[data-tone="danger"] { --mark-bg: var(--mark-danger); --mark-line: var(--mark-danger-line); }
+.ss-mark[data-tone="caution"] { --mark-bg: var(--mark-caution); --mark-line: var(--mark-caution-line); }
+@keyframes mark-draw { from { background-size: 0 2px; } }
+
+/* A row that a numbered mark points at. */
+.ss-target:target { background: var(--accent-soft); }
+
+/* ------------------------------------------------ motion
+   A menu has one highlight (.ss-glide). motion.tsx moves it from item to item. */
+.ss-glide { position: absolute; z-index: 0; left: 0; top: 0; pointer-events: none; opacity: 0; }
+.ss-glide[data-ready] { opacity: 1; transition: translate 460ms cubic-bezier(0.3, 1.25, 0.4, 1), width 360ms cubic-bezier(0.2, 0.8, 0.2, 1), height 360ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms; }
+.ss-glide-fill { border-radius: 0.5rem; background: var(--accent-soft); }
+.ss-glide-line { border-bottom: 2px solid var(--accent); transform-origin: 50% 100%; }
+
+.ss-nav { position: relative; z-index: 1; }
+.ss-nav:focus-visible { outline-offset: -2px; border-radius: 0.5rem; }
+.ss-nav svg { transition: color 260ms, rotate 420ms cubic-bezier(0.2, 0.9, 0.25, 1.4), scale 420ms cubic-bezier(0.2, 0.9, 0.25, 1.4); }
+.ss-nav:hover svg { rotate: -8deg; scale: 1.12; }
+.ss-nav:active svg { scale: 0.9; }
+.ss-nav[data-on] svg { animation: ss-pop 420ms cubic-bezier(0.2, 0.9, 0.25, 1.4); }
+.ss-nav[data-icon="/app/notifications"]:hover svg { animation: ss-ring 620ms ease-in-out; }
+.ss-nav[data-icon="/app/settings"]:hover svg { rotate: 90deg; scale: 1; }
+.ss-nav > span:first-of-type { transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ss-nav:hover > span:first-of-type { translate: 3px 0; }
+@keyframes ss-pop { 40% { scale: 1.28; } }
+@keyframes ss-ring { 20% { rotate: 16deg; } 45% { rotate: -13deg; } 70% { rotate: 8deg; } 85% { rotate: -4deg; } }
+.ss-cascade { animation: ss-cascade 460ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 35ms) backwards; }
+@keyframes ss-cascade { from { opacity: 0; translate: -14px 0; } }
+.ss-drawer { animation: ss-drawer 380ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes ss-drawer { from { translate: -100% 0; } }
+.ss-fade { animation: ss-fade 260ms ease-out; }
+@keyframes ss-fade { from { opacity: 0; } }
+.ss-drop { animation: ss-drop 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes ss-drop { from { opacity: 0; translate: 0 -10px; } }
+dialog[open] { animation: ss-dialog 320ms cubic-bezier(0.2, 0.9, 0.25, 1.1); }
+dialog[open]::backdrop { animation: ss-fade 260ms ease-out; }
+@keyframes ss-dialog { from { opacity: 0; translate: 0 14px; scale: 0.96; } }
+.ss-grow-x { transform-origin: left; animation: ss-grow-x 700ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(120ms + var(--i, 0) * 60ms) backwards; }
+@keyframes ss-grow-x { from { scale: 0 1; } }
+.ss-grow-y { transform-box: fill-box; transform-origin: 50% 100%; animation: ss-grow-y 620ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(120ms + var(--i, 0) * 18ms) backwards; }
+@keyframes ss-grow-y { from { scale: 1 0; } }
+/* Public pages: a section settles as it is scrolled into view. */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .ss-public section:not(:first-of-type) > * { animation: ss-settle linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    @keyframes ss-settle { from { opacity: 0; translate: 0 36px; } }
+  }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+.prose-ss { max-width: 68ch; }
 .prose-ss p + p { margin-top: 0.75rem; }
-.prose-ss h2 { font-family: var(--font-display); font-size: 1.05rem; margin-top: 2rem; margin-bottom: 0.5rem; }
+.prose-ss h2 { font-size: 1.25rem; font-weight: 600; margin-top: 2.5rem; margin-bottom: 0.5rem; }
 .prose-ss ul { list-style: disc; padding-left: 1.25rem; margin-top: 0.5rem; }
 .prose-ss li + li { margin-top: 0.25rem; }
 
-/* Hero ground: a faint measurement grid that fades out, drawn from the border token. */
-.hero-ground::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 70% 80% at 75% 40%, #000 10%, transparent 70%);
-  pointer-events: none;
+/* Browser surfaces themed from the palette. */
+html { scrollbar-color: var(--border-strong) var(--bg); scroll-padding-top: 5rem; }
+/* No double-tap zoom delay on controls; the tap flash is replaced by our own hover and press states. */
+a, button, input, select, textarea, label, summary, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* Scrolling inside a modal or drawer never drags the page behind it. */
+dialog, [aria-modal="true"], .ss-drawer { overscroll-behavior: contain; }
+input, textarea, select { caret-color: var(--accent); }
+a { text-underline-offset: 3px; }
+table td, table th, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Below 16px iOS zooms the page when a field takes focus. */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
 }
 
-/* Browser surfaces themed from the palette. */
-html { scrollbar-color: var(--border-strong) var(--bg); }
-input, textarea { caret-color: var(--accent); }
-a { text-underline-offset: 3px; }
-h1, h2, h3 { text-wrap: balance; }
-p { text-wrap: pretty; }
-table td, table th, .tabular-nums { font-variant-numeric: tabular-nums; }
+/* ------------------------------------------------ the rail
+   Deep petrol in both themes, as in the admin bar; saffron marks where you are. Re-declared tokens repaint everything inside. */
+.ss-rail {
+  --bg: #0b2a27;
+  --surface: #0b2a27;
+  --surface-2: #12403b;
+  --border: #1b4a44;
+  --border-strong: #33645d;
+  --field: #7fa39c;
+  --text: #eef7f4;
+  --muted: #93b3ad;
+  --accent: #f1b94a;
+  --accent-hover: #f6cd77;
+  --accent-ink: #1b1a18;
+  --accent-soft: #12403b;
+  --danger: #ff8f95;
+  --mark-danger-line: #ff8a8f;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+}
+[data-theme="dark"] .ss-rail {
+  --bg: #040b0a;
+  --surface: #040b0a;
+  --surface-2: #10302c;
+  --border: #16302c;
+  --accent-soft: #10302c;
+}

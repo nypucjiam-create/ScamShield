@@ -13,7 +13,7 @@ from pathlib import Path
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_sessionmaker
+from app.core.db import get_engine, get_sessionmaker
 from app.core.timeutil import now_utc
 from app.models import Notification, PasswordResetToken, Report, Scan, Session
 
@@ -45,11 +45,13 @@ async def purge_expired(db: AsyncSession) -> int:
 
 
 async def run_daily_jobs() -> None:
-    async with get_sessionmaker()() as db:
-        got = (await db.execute(text("SELECT pg_try_advisory_lock(:id)"), {"id": LOCK_ID})).scalar()
+    # The lock lives on its own connection: the session gives its connection back to the pool on
+    # every commit, so a lock taken through it could be released on another one, that is, never.
+    async with get_engine().begin() as lock:
+        got = (await lock.execute(text("SELECT pg_try_advisory_xact_lock(:id)"), {"id": LOCK_ID})).scalar()
         if not got:
             return
-        try:
+        async with get_sessionmaker()() as db:
             n = await purge_expired(db)
             try:
                 from app.modules.billing.service import process_period_ends
@@ -59,6 +61,3 @@ async def run_daily_jobs() -> None:
                 pass
             await db.commit()
             log.info("jobs_completed", extra={"purged_scans": n})
-        finally:
-            await db.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": LOCK_ID})
-            await db.commit()

@@ -18,7 +18,7 @@ Scope: browser ↔ Next.js (proxy) ↔ FastAPI ↔ Postgres/Redis, plus outbound
 | Risk | Mitigation |
 |---|---|
 | A01 Broken access control | Role/entitlement/org dependencies on every route, 404 for foreign IDs, cross-tenant tests |
-| A02 Cryptographic failures | argon2id; HMAC-SHA256 for API keys and webhooks with server-side pepper/secret; no card data at all |
+| A02 Cryptographic failures | argon2id; HMAC-SHA256 for API keys and webhooks with server-side pepper/secret; no card data stored (the sandbox form sends only last 4 digits and expiry, which are dropped after a check) |
 | A03 Injection | SQLAlchemy parameterised queries; React escaping, no raw HTML from users or LLM |
 | A04 Insecure design | Explain-only LLM, passive-only scanner, data minimisation (ADR 0003–0005) |
 | A05 Security misconfiguration | Security headers + CSP, CORS allowlist, non-root containers, `/metrics` not routed publicly |
