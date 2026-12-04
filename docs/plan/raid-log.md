@@ -5,15 +5,15 @@ Probability and impact: 1 (low) – 5 (high). Score = P × I.
 ## Risks
 | ID | Risk | P | I | Score | Response | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| R1 | False positives on legitimate businesses damage trust | 3 | 4 | 12 | Evidence-based wording, official-domain mitigation, false-positive report template | PM | Open |
-| R2 | Synthetic training data does not reflect real scams | 4 | 4 | 16 | Rules carry most weight; model card warning; plan licensed data collection | ML | Open |
-| R3 | Personal-data law violation (localisation, consent) | 3 | 5 | 15 | Data minimisation; drafts marked; legal review before launch (ADR 0010) | PM | Open |
-| R4 | SSRF / abuse of the scanner against internal networks | 2 | 5 | 10 | SafeNet, IP pinning, tests | Backend | Mitigated |
-| R5 | LLM hallucination or prompt injection | 3 | 3 | 9 | Explain-only design, validator, template fallback | Backend | Mitigated |
-| R6 | Scope too large for the course time box | 4 | 3 | 12 | Milestones as vertical slices; status matrix in README | PM | Mitigated |
-| R7 | Kazakh translation errors | 3 | 3 | 9 | Native review checklist | PM | Open |
-| R8 | External API limits or outages | 3 | 2 | 6 | Optional adapters, timeouts, limitations shown | Backend | Mitigated |
-| R9 | Brand registry contains wrong official domains | 2 | 4 | 8 | "Verify before production" flag; admin-editable | PM | Open |
+| R1 | False positives on legitimate businesses damage trust | 3 | 4 | 12 | Evidence-based wording, official-domain mitigation, false-positive report template | PM — Zhumatayev N. | Open |
+| R2 | Synthetic training data does not reflect real scams | 4 | 4 | 16 | Rules carry most weight; model card warning; plan licensed data collection | ML — Ashimov A. | Open |
+| R3 | Personal-data law violation (localisation, consent) | 3 | 5 | 15 | Data minimisation; drafts marked; legal review before launch (ADR 0010) | PM — Zhumatayev N. | Open |
+| R4 | SSRF / abuse of the scanner against internal networks | 2 | 5 | 10 | SafeNet, IP pinning, tests | Backend — Ashimov A. | Mitigated |
+| R5 | LLM hallucination or prompt injection | 3 | 3 | 9 | Explain-only design, validator, template fallback | Backend — Ashimov A. | Mitigated |
+| R6 | Scope too large for the course time box | 4 | 3 | 12 | Milestones as vertical slices; status matrix in README | PM — Zhumatayev N. | Mitigated |
+| R7 | Kazakh translation errors | 3 | 3 | 9 | Native review checklist | PM — Zhumatayev N. | Open |
+| R8 | External API limits or outages | 3 | 2 | 6 | Optional adapters, timeouts, limitations shown | Backend — Ashimov A. | Mitigated |
+| R9 | Brand registry contains wrong official domains | 2 | 4 | 8 | "Verify before production" flag; admin-editable | PM — Zhumatayev N. | Open |
 
 ## Assumptions
 | ID | Assumption | Validation |
