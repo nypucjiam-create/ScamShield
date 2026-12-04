@@ -1,6 +1,6 @@
 # User acceptance testing (UAT)
 
-> **TO BE COMPLETED WITH REAL PARTICIPANTS.** No UAT session has taken place yet. Do not fill this in with invented results.
+> **NOT CONDUCTED.** No UAT session took place during the course (2026-09-03 – 2026-12-16), and none is planned within it: the team has no external participants (no customer, no users). Fill this in only with a real session, e.g. the closed beta in `docs/plan/production-roadmap.md`. Do not fill it in with invented results.
 
 Session date: ______  Facilitator: ______  Participant profile (no personal data): ______  Language: KK / RU / EN
 

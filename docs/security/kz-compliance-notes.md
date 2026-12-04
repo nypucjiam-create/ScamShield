@@ -4,6 +4,8 @@
 
 Relevant law (to be verified by counsel): Law of the Republic of Kazakhstan No. 94-V "On Personal Data and Their Protection" and related regulations.
 
+Text review of the privacy notice and terms against the code and Law 94-V (not a lawyer's opinion): [docs/legal/review-2026-12-04.md](../legal/review-2026-12-04.md).
+
 | Topic | What the product does today | Open question for counsel |
 |---|---|---|
 | Consent | Registration requires accepting the terms and privacy notice (both marked DRAFT) | Exact consent wording; are separate consents needed? |
