@@ -26,7 +26,7 @@ jobs:
       TEST_DATABASE_URL: postgresql+asyncpg://scamshield:ci-password@localhost:5432/scamshield_test
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { python-version: "3.13", enable-cache: true }
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-rus tesseract-ocr-kaz
       - run: uv sync --frozen
@@ -71,7 +71,7 @@ jobs:
       EMAIL_MODE: outbox
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { python-version: "3.13", enable-cache: true }
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
@@ -102,7 +102,7 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://scamshield:ci-password@localhost:5432/scamshield
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { python-version: "3.13", enable-cache: true }
       - name: Start backend
         working-directory: backend
