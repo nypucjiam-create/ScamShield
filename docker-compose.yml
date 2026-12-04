@@ -29,7 +29,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-scamshield}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scamshield-dev-password}
       POSTGRES_DB: ${POSTGRES_DB:-scamshield}
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:55432:5432"]  # host 55432: a native PostgreSQL may hold 5432 (postmortem 2026-12-04)
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]

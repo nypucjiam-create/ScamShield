@@ -6,7 +6,7 @@ import os
 
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+asyncpg://scamshield:scamshield-dev-password@localhost:5432/scamshield_test",
+    "postgresql+asyncpg://scamshield:scamshield-dev-password@localhost:55432/scamshield_test",
 )
 os.environ["REDIS_URL"] = ""
 os.environ["APP_ENV"] = "test"

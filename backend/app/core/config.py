@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 14
 
-    database_url: str = "postgresql+asyncpg://scamshield:scamshield-dev-password@localhost:5432/scamshield"
+    database_url: str = "postgresql+asyncpg://scamshield:scamshield-dev-password@localhost:55432/scamshield"
     redis_url: str = ""
     # Sign-ups allowed per IP per hour. A local e2e run registers ~20 test users from one address.
     register_limit_per_hour: int = 10

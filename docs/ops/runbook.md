@@ -5,7 +5,7 @@
 |---|---|---|
 | frontend (Next.js standalone) | 3000 | `GET /ru` |
 | backend (FastAPI) | 8000 | `GET /api/v1/health/live`, `/api/v1/health/ready` (checks DB) |
-| db (Postgres 17) | 5432 | `pg_isready` |
+| db (Postgres 17) | 55432 (container 5432) | `pg_isready` |
 | redis | 6379 | `redis-cli ping` |
 | nginx (`--profile proxy`) | 8080 | proxies to frontend, blocks `/metrics` |
 | prometheus / grafana (`--profile monitoring`) | 9090 / 3001 | dashboard "ScamShield KZ — API" |
@@ -13,14 +13,13 @@
 All compose ports bind to 127.0.0.1 except nginx.
 
 ## Before a demo or a test run (check the environment first)
-Added after the [2026-12-04 incident](../qa/postmortems/2026-12-04-db-auth.md): with Docker stopped, a native PostgreSQL 18 Windows service on port 5432 answered instead of the compose database, and register/login returned 500.
+Added after the [2026-12-04 incident](../qa/postmortems/2026-12-04-db-auth.md): with Docker stopped, a native PostgreSQL 18 Windows service on port 5432 answered instead of the compose database, and register/login returned 500. Fix (same day): the compose database is now published on host port **55432**, so a native PostgreSQL on 5432 no longer collides with it. A backend run outside Docker connects to `localhost:55432`.
 
 ```powershell
 docker info --format '{{.ServerVersion}}'            # must print a version; otherwise start Docker Desktop
-Get-NetTCPConnection -LocalPort 5432 -State Listen | ForEach-Object { (Get-Process -Id $_.OwningProcess).Path }
-# expected: com.docker.backend / wslrelay; if it is ...\PostgreSQL\18\bin\postgres.exe, stop that service:
-# Stop-Service postgresql-x64-18   (needs an admin shell)
 docker compose up -d --build
+Get-NetTCPConnection -LocalPort 55432 -State Listen | ForEach-Object { (Get-Process -Id $_.OwningProcess).Path }
+# expected: com.docker.backend / wslrelay
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/ready   # checks.database must be "ok" before you start
 ```
 
