@@ -1,0 +1,6 @@
+QR-коды для вкладки «QR-код» (Free). Картинки лежат в папке qr/ — загрузите PNG через кнопку выбора файла.
+
+qr/qr-1-kaspi-bonus.png      -> http://kaspi-bonus-kz.top/poluchit-bonus        (опасная ссылка, поддельный бренд)
+qr/qr-2-parking-payment.png  -> https://astana-parking-oplata.site/pay?zone=12   (подменённый QR «оплаты парковки»)
+qr/qr-3-sms-code-text.png    -> текст с просьбой назвать код из SMS              (в QR не ссылка, а сообщение)
+qr/qr-4-wifi-cafe.png        -> WIFI:T:WPA;S:Cafe_Guest;P:coffee2026;;           (обычный QR Wi-Fi, для сравнения)

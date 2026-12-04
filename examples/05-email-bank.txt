@@ -1,0 +1,16 @@
+From: "Halyk Bank" <security@halyk-secure-verify.online>
+Reply-To: support-halyk@mail.ru
+To: client@example.com
+Subject: Ваша карта заблокирована — подтвердите данные
+Date: Fri, 4 Dec 2026 11:03:10 +0500
+Authentication-Results: mx.example.com; spf=softfail smtp.mailfrom=halyk-secure-verify.online; dkim=none; dmarc=fail
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Уважаемый клиент!
+
+В целях безопасности ваша карта временно заблокирована.
+Чтобы разблокировать её, перейдите по ссылке и введите номер карты, срок действия и CVV:
+https://halyk-secure-verify.online/card/confirm
+
+Если вы не подтвердите данные в течение 2 часов, карта будет закрыта.

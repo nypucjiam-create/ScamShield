@@ -1,0 +1,26 @@
+From: "Комитет государственных доходов" <noreply@kgd-gov-kz.top>
+Reply-To: kgd.uvedomlenie@gmail.com
+To: client@example.com
+Subject: Уведомление о задолженности по налогу на имущество
+Date: Fri, 4 Dec 2026 09:12:44 +0500
+Message-ID: <20261204091244.4411@kgd-gov-kz.top>
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=kgd-gov-kz.top; dkim=none; dmarc=fail header.from=kgd-gov-kz.top
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+
+Уважаемый налогоплательщик!
+
+За вами числится задолженность по налогу на имущество в размере 38 750 тенге.
+При неуплате в течение 24 часов будет наложен арест на банковские счета.
+Подробности во вложении. Оплатить можно по ссылке: http://kgd-gov-kz.top/oplata
+
+--b1
+Content-Type: application/zip; name="uvedomlenie_2026.zip"
+Content-Disposition: attachment; filename="uvedomlenie_2026.zip"
+Content-Transfer-Encoding: base64
+
+VEVTVCBPTkxZCg==
+--b1--
