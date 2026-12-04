@@ -50,7 +50,7 @@ API documentation: http://localhost:8000/api/docs
 | Plans Free / Pro 2,990 ₸ / Business 19,990 ₸, quotas, sandbox checkout, signed idempotent webhooks, upgrade/downgrade/cancel | Done |
 | Business workspace: orgs, invitations, roles, shared history, API keys, bulk scans | Done |
 | Admin panel: users, orgs, subscriptions, payments, audit log, indicators, thresholds, flags, models (no access to scan content) | Done |
-| Playwright e2e + axe, k6 smoke/load, CI and security workflows, monitoring config | Done (CI not yet run on GitHub) |
+| Playwright e2e + axe, k6 smoke/load, CI and security workflows, monitoring config | Done (CI green on GitHub since 2026-12-04) |
 | Full `docker compose up` stack (db, redis, backend, frontend all healthy; e2e 14/14 against it) | Verified locally |
 | Local security scans: Gitleaks, Trivy fs + images, pip-audit, npm audit | Clean (0 HIGH/CRITICAL) |
 | Real payment provider, real email delivery, production hosting | Planned |
