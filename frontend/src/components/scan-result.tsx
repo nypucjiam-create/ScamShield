@@ -14,11 +14,13 @@ function SourceLabel({ ind }: { ind: Indicator }) {
   const { d } = useI18n();
   const sources = d.result.sources as Record<string, string>;
   if (ind.verified) {
+    // Own span, not <Badge>: Badge never shrinks, and this label is long enough in kk to
+    // overflow a narrow result column. Here it may shrink and wrap under the icon's line.
     return (
-      <Badge tone="accent">
-        <ShieldCheck className="size-3.5" aria-hidden />
-        {d.result.verified}
-      </Badge>
+      <span className="inline-flex min-w-0 max-w-full items-start gap-1 rounded bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent">
+        <ShieldCheck className="mt-[0.2em] size-3.5 shrink-0" aria-hidden />
+        <span className="min-w-0">{d.result.verified}</span>
+      </span>
     );
   }
   return <Badge>{sources[ind.source] ?? ind.source}</Badge>;
