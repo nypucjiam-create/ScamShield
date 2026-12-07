@@ -531,6 +531,7 @@ const en = {
       payment_failed: "Payment failed: {plan}",
       subscription_expired: "Your {plan} plan has ended",
       subscription_past_due: "Payment overdue for {plan}",
+      false_positive_report: "New false positive report: {name}, #{ticket}",
     },
     open: "Open",
   },

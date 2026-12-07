@@ -6,13 +6,14 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.core.deps import Principal, get_principal
 from app.core.errors import AppError
 from app.core.ratelimit import get_limiter
-from app.models import SupportTicket
+from app.models import Notification, Role, SupportTicket, User, UserRole
 from app.scanners import registry
 
 router = APIRouter(prefix="/public", tags=["public"])
@@ -56,14 +57,47 @@ async def contact(
         return {"status": "received"}
     if body.message.lower().count("http") > 5:
         raise AppError(422, "message_rejected", "Too many links in the message")
-    db.add(
-        SupportTicket(
-            user_id=principal.user_id,
-            name=body.name.strip(),
-            email=body.email.lower(),
-            topic=body.topic,
-            message=body.message.strip(),
-        )
+    ticket = SupportTicket(
+        user_id=principal.user_id,
+        name=body.name.strip(),
+        email=body.email.lower(),
+        topic=body.topic,
+        message=body.message.strip(),
     )
+    db.add(ticket)
+    if body.topic == "false_positive":
+        await db.flush()
+        await _notify_admins_false_positive(db, ticket)
     await db.commit()
     return {"status": "received"}
+
+
+async def _notify_admins_false_positive(db: AsyncSession, ticket: SupportTicket) -> None:
+    """Tell every active administrator that a false-alarm report arrived.
+
+    Only the sender's name and a short ticket reference go into the notification: the message
+    itself may describe a private scan, and admins do not get submitted content automatically.
+    """
+    admin_ids = (
+        (
+            await db.execute(
+                select(User.id)
+                .join(UserRole, UserRole.user_id == User.id)
+                .join(Role, Role.id == UserRole.role_id)
+                .where(Role.code == "admin", User.is_active.is_(True), User.deleted_at.is_(None))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for admin_id in admin_ids:
+        db.add(
+            Notification(
+                user_id=admin_id,
+                type="false_positive_report",
+                severity="warning",
+                title_key="notifications.false_positive_report",
+                params={"name": ticket.name[:60], "ticket": str(ticket.id)[:8]},
+                link=None,
+            )
+        )

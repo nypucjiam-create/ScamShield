@@ -12,7 +12,7 @@ from app.scanners import website_scanner as ws
 from app.scanners.page_inspector import decode
 from app.scanners.safenet import BlockedTarget, SafeResponse
 from app.scanners.textutil import evaluate_links
-from tests.conftest import register
+from tests.conftest import make_admin, register
 
 PHISH_HTML = b"""<!doctype html><html><head><title>Kaspi Bank - Login</title><script></script></head>
 <body><form action="/steal" method="POST"><input type="password" name="pw">
@@ -292,3 +292,29 @@ async def test_notifications_list_read_and_isolation(make_client):
     assert (await a.get("/api/v1/notifications")).json()["unread"] == 0
     paged = (await a.get("/api/v1/notifications?page=2&page_size=1")).json()
     assert len(paged["items"]) == 1 and paged["page"] == 2
+
+
+async def test_false_positive_report_notifies_every_admin_without_message_text(make_client):
+    admin1, admin2, user, sender = make_client(), make_client(), make_client(), make_client()
+    a1, a2 = await register(admin1), await register(admin2)
+    await register(user)
+    await make_admin(a1["id"])
+    await make_admin(a2["id"])
+
+    secret = "Scan of my private chat with a bank employee looks wrong"
+    for topic in ("general", "false_positive"):
+        r = await sender.post(
+            "/api/v1/public/contact",
+            json={"name": "Ann", "email": "ann@example.com", "topic": topic, "message": secret},
+        )
+        assert r.status_code == 201
+
+    for admin in (admin1, admin2):
+        items = (await admin.get("/api/v1/notifications")).json()["items"]
+        assert [n["type"] for n in items] == ["false_positive_report"]  # general topic: no notification
+        n = items[0]
+        assert n["title_key"] == "notifications.false_positive_report"
+        assert n["params"]["name"] == "Ann" and len(n["params"]["ticket"]) == 8
+        assert secret not in str(n) and "ann@example.com" not in str(n)
+
+    assert (await user.get("/api/v1/notifications")).json()["items"] == []

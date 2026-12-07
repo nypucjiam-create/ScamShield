@@ -532,6 +532,7 @@ const ru: Dict = {
       payment_failed: "Оплата не прошла: {plan}",
       subscription_expired: "Тариф {plan} закончился",
       subscription_past_due: "Просрочена оплата тарифа {plan}",
+      false_positive_report: "Новое обращение «Ложное срабатывание»: {name}, №{ticket}",
     },
     open: "Открыть",
   },

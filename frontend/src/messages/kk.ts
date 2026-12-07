@@ -533,6 +533,7 @@ const kk: Dict = {
       payment_failed: "Төлем өтпеді: {plan}",
       subscription_expired: "{plan} тарифі аяқталды",
       subscription_past_due: "{plan} тарифінің төлемі кешіктірілді",
+      false_positive_report: "Жаңа «Жалған дабыл» өтініші: {name}, №{ticket}",
     },
     open: "Ашу",
   },
