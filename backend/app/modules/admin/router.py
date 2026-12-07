@@ -2,6 +2,8 @@
 
 Privacy rule: admins see accounts, billing, aggregates, configuration and audit logs, but NEVER scan
 content (inputs, excerpts, artifacts, explanations) or assistant conversations. Every mutation is audited.
+Support tickets were written to the team, so admins may read them, but only one at a time: the list
+carries no message text, and opening a ticket is written to the audit log.
 Non-admins get 404 (require_admin) so the surface is not revealed.
 """
 
@@ -37,6 +39,7 @@ from app.models import (
     Session,
     Subscription,
     SubscriptionPlan,
+    SupportTicket,
     SystemSetting,
     ThreatIndicator,
     User,
@@ -537,6 +540,108 @@ async def audit_logs(
         for a, email in rows
     ]
     return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
+# --------------------------------------------------------------------------- support tickets
+TICKET_STATUSES = ("open", "in_progress", "closed")
+TicketStatus = Literal["open", "in_progress", "closed"]
+
+
+class TicketPatch(BaseModel):
+    status: TicketStatus
+
+
+def _ticket_out(t: SupportTicket, *, full: bool) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "id": str(t.id),
+        "topic": t.topic,
+        "name": t.name,
+        "status": t.status,
+        "registered": t.user_id is not None,
+        "created_at": t.created_at,
+    }
+    if full:
+        out |= {"email": t.email, "message": t.message}
+    return out
+
+
+@router.get("/tickets")
+async def list_tickets(
+    status: TicketStatus | None = None,
+    topic: str | None = Query(default=None, max_length=32),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=100),
+    _: Principal = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    where: list[Any] = []
+    if status:
+        where.append(SupportTicket.status == status)
+    if topic:
+        where.append(SupportTicket.topic == topic)
+    total = await _count(db, SupportTicket, *where)
+    counts = dict(
+        (await db.execute(select(SupportTicket.status, func.count()).group_by(SupportTicket.status))).all()
+    )
+    off, lim = _page(page, page_size)
+    rows = (
+        (
+            await db.execute(
+                select(SupportTicket)
+                .where(*where)
+                .order_by(SupportTicket.created_at.desc())
+                .offset(off)
+                .limit(lim)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return {
+        "items": [_ticket_out(t, full=False) for t in rows],
+        "total": total,
+        "counts": {s: int(counts.get(s, 0)) for s in TICKET_STATUSES},
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+@router.get("/tickets/{ticket_id}")
+async def get_ticket(
+    ticket_id: uuid.UUID,
+    principal: Principal = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    t = await db.get(SupportTicket, ticket_id)
+    if t is None:
+        raise AppError(404, "not_found", "ticket not found")
+    audit(db, "admin.ticket_viewed", principal=principal, target_type="support_ticket", target_id=t.id)
+    await db.commit()
+    return _ticket_out(t, full=True)
+
+
+@router.patch("/tickets/{ticket_id}")
+async def patch_ticket(
+    ticket_id: uuid.UUID,
+    body: TicketPatch,
+    principal: Principal = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    t = await db.get(SupportTicket, ticket_id)
+    if t is None:
+        raise AppError(404, "not_found", "ticket not found")
+    if body.status != t.status:
+        audit(
+            db,
+            "admin.ticket_status",
+            principal=principal,
+            target_type="support_ticket",
+            target_id=t.id,
+            meta={"from": t.status, "to": body.status},
+        )
+        t.status = body.status
+        await db.commit()
+    return _ticket_out(t, full=True)
 
 
 # --------------------------------------------------------------------------- indicators

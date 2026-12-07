@@ -665,7 +665,8 @@ const ru: Dict = {
   admin: {
     title: "Администрирование",
     note: "Только агрегированные данные. Содержимое проверок администраторам недоступно.",
-    tabs: { overview: "Обзор", users: "Пользователи", orgs: "Организации", subscriptions: "Подписки", payments: "Платежи", audit: "Журнал аудита", indicators: "Индикаторы", settings: "Настройки", models: "Модели", plans: "Тарифы" },
+    tabs: { overview: "Обзор", tickets: "Обращения", users: "Пользователи", orgs: "Организации", subscriptions: "Подписки", payments: "Платежи", audit: "Журнал аудита", indicators: "Индикаторы", settings: "Настройки", models: "Модели", plans: "Тарифы" },
+    tickets: { all: "Все", allTopics: "Все темы", topic: "Тема", empty: "Обращений нет", pick: "Выберите обращение в списке, чтобы прочитать текст.", registered: "зарегистрированный пользователь", audited: "Открытие обращения записывается в журнал аудита.", status: { open: "Новое", in_progress: "В работе", closed: "Закрыто" } },
     users: "Пользователи",
     active: "Активные",
     activeSubs: "Активные подписки",

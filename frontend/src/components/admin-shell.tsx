@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Building2, CreditCard, Cpu, LayoutGrid, LogOut, RefreshCw, ScrollText, Settings, ShieldAlert, Tags, UserRound, Users } from "lucide-react";
+import { Building2, CreditCard, Cpu, Inbox, LayoutGrid, LogOut, RefreshCw, ScrollText, Settings, ShieldAlert, Tags, UserRound, Users } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { MoodToggle, SoundToggle } from "./mood";
@@ -12,11 +12,12 @@ import { LocaleSwitch, Logo } from "./shells";
 import { LinkButton, Spinner } from "./ui";
 import "./admin.css";
 
-export const ADMIN_TABS = ["overview", "users", "orgs", "subscriptions", "payments", "audit", "indicators", "settings", "models", "plans"] as const;
+export const ADMIN_TABS = ["overview", "tickets", "users", "orgs", "subscriptions", "payments", "audit", "indicators", "settings", "models", "plans"] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 const ICONS: Record<AdminTab, React.ComponentType<{ className?: string }>> = {
   overview: LayoutGrid,
+  tickets: Inbox,
   users: Users,
   orgs: Building2,
   subscriptions: RefreshCw,

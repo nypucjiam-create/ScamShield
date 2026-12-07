@@ -98,6 +98,6 @@ async def _notify_admins_false_positive(db: AsyncSession, ticket: SupportTicket)
                 severity="warning",
                 title_key="notifications.false_positive_report",
                 params={"name": ticket.name[:60], "ticket": str(ticket.id)[:8]},
-                link=None,
+                link=f"/admin#tickets/{ticket.id}",
             )
         )

@@ -666,7 +666,8 @@ const kk: Dict = {
   admin: {
     title: "Әкімшілік",
     note: "Тек жинақталған деректер. Тексерулер мазмұны әкімшілерге қолжетімсіз.",
-    tabs: { overview: "Шолу", users: "Пайдаланушылар", orgs: "Ұйымдар", subscriptions: "Жазылымдар", payments: "Төлемдер", audit: "Аудит журналы", indicators: "Индикаторлар", settings: "Баптаулар", models: "Модельдер", plans: "Тарифтер" },
+    tabs: { overview: "Шолу", tickets: "Өтініштер", users: "Пайдаланушылар", orgs: "Ұйымдар", subscriptions: "Жазылымдар", payments: "Төлемдер", audit: "Аудит журналы", indicators: "Индикаторлар", settings: "Баптаулар", models: "Модельдер", plans: "Тарифтер" },
+    tickets: { all: "Барлығы", allTopics: "Барлық тақырыптар", topic: "Тақырып", empty: "Өтініштер жоқ", pick: "Мәтінін оқу үшін тізімнен өтінішті таңдаңыз.", registered: "тіркелген пайдаланушы", audited: "Өтінішті ашу аудит журналына жазылады.", status: { open: "Жаңа", in_progress: "Жұмыста", closed: "Жабық" } },
     users: "Пайдаланушылар",
     active: "Белсенді",
     activeSubs: "Белсенді жазылымдар",

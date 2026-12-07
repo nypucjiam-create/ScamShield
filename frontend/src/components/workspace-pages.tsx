@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { AdminDashboard } from "./admin-dashboard";
 import { AdminPeople } from "./admin-people";
+import { AdminTickets } from "./admin-tickets";
 import { ADMIN_TABS, AdminShell, type AdminTab } from "./admin-shell";
 import { useLoad } from "./app-pages";
 import { CategoryMix, HBars } from "./charts";
@@ -1046,30 +1047,46 @@ function AdminPlans() {
   );
 }
 
-function tabFromHash(): AdminTab {
-  const h = (typeof window !== "undefined" ? window.location.hash.slice(1) : "") as AdminTab;
-  return ADMIN_TABS.includes(h) ? h : "overview";
+/** The hash is "#tab" or "#tickets/<id>" (admin notifications link straight to one ticket). */
+function readHash(): { tab: AdminTab; item: string | null } {
+  const [h, item] = (typeof window !== "undefined" ? window.location.hash.slice(1) : "").split("/", 2) as [AdminTab, string?];
+  return ADMIN_TABS.includes(h) ? { tab: h, item: item && /^[0-9a-f-]{36}$/i.test(item) ? item : null } : { tab: "overview", item: null };
 }
 
 export function AdminPage() {
   const { d, date, kzt } = useI18n();
   // Rendered client-side only (inside AdminGuard, after the session loads), so the hash is readable.
-  const [tab, setTab] = useState<AdminTab>(tabFromHash);
+  const [tab, setTab] = useState<AdminTab>(() => readHash().tab);
+  const [ticket, setTicket] = useState<string | null>(() => readHash().item);
   const [userQuery, setUserQuery] = useState("");
   useEffect(() => {
-    const sync = () => setTab(tabFromHash());
+    const sync = () => {
+      const h = readHash();
+      setTab(h.tab);
+      setTicket(h.item);
+    };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   function choose(next: AdminTab, query = "") {
     setTab(next);
     setUserQuery(query);
+    setTicket(null);
     history.replaceState(null, "", `#${next}`);
     window.scrollTo(0, 0);
   }
   return (
     <AdminShell tab={tab} onTab={choose}>
       {tab === "overview" ? <AdminDashboard go={choose} /> : <PageHeader title={d.admin.tabs[tab]} intro={d.admin.note} />}
+      {tab === "tickets" ? (
+        <AdminTickets
+          openId={ticket}
+          onOpen={(id) => {
+            setTicket(id);
+            history.replaceState(null, "", id ? `#tickets/${id}` : "#tickets");
+          }}
+        />
+      ) : null}
       {tab === "users" ? <AdminPeople initialQuery={userQuery} /> : null}
       {tab === "orgs" ? (
         <AdminList<Record<string, unknown>>

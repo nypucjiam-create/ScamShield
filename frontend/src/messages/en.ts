@@ -664,7 +664,8 @@ const en = {
   admin: {
     title: "Administration",
     note: "Aggregates only. The content of checks is not accessible to administrators.",
-    tabs: { overview: "Overview", users: "Users", orgs: "Organizations", subscriptions: "Subscriptions", payments: "Payments", audit: "Audit log", indicators: "Indicators", settings: "Settings", models: "Models", plans: "Plans" },
+    tabs: { overview: "Overview", tickets: "Tickets", users: "Users", orgs: "Organizations", subscriptions: "Subscriptions", payments: "Payments", audit: "Audit log", indicators: "Indicators", settings: "Settings", models: "Models", plans: "Plans" },
+    tickets: { all: "All", allTopics: "All topics", topic: "Topic", empty: "No tickets", pick: "Pick a ticket from the list to read it.", registered: "registered user", audited: "Opening a ticket is recorded in the audit log.", status: { open: "New", in_progress: "In progress", closed: "Closed" } },
     users: "Users",
     active: "Active",
     activeSubs: "Active subscriptions",

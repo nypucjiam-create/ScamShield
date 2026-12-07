@@ -312,3 +312,51 @@ async def test_dashboard_matches_db(client):
     assert sum(d["by_category"].values()) == n and d["by_type"]["message"] == 1 and d["by_type"]["url"] == 1
     assert sum(p["scans"] for p in d["series"]) == n
     assert len(d["recent"]) == 2
+
+
+async def test_admin_reads_support_tickets_one_at_a_time_and_each_view_is_audited(make_client):
+    from sqlalchemy import select
+
+    from app.core.db import get_sessionmaker
+    from app.models import AuditLog
+
+    sender, user, admin = make_client(), make_client(), make_client()
+    await register(user)
+    a = await register(admin)
+    await make_admin(a["id"])
+    body = "The result for my shop looks wrong, please re-check it."
+    for topic in ("false_positive", "billing"):
+        r = await sender.post(
+            "/api/v1/public/contact",
+            json={"name": "Ann", "email": "ann@example.com", "topic": topic, "message": body},
+        )
+        assert r.status_code == 201
+
+    assert (await user.get("/api/v1/admin/tickets")).status_code == 404  # hidden from non-admins
+
+    page = (await admin.get("/api/v1/admin/tickets")).json()
+    assert page["total"] == 2 and page["counts"] == {"open": 2, "in_progress": 0, "closed": 0}
+    assert all("message" not in t and "email" not in t for t in page["items"])  # list: no content
+    fp = (await admin.get("/api/v1/admin/tickets", params={"topic": "false_positive"})).json()["items"]
+    assert len(fp) == 1
+
+    one = (await admin.get(f"/api/v1/admin/tickets/{fp[0]['id']}")).json()
+    assert one["message"] == body and one["email"] == "ann@example.com"
+    r = await admin.patch(f"/api/v1/admin/tickets/{fp[0]['id']}", json={"status": "closed"})
+    assert r.status_code == 200 and r.json()["status"] == "closed"
+    assert (
+        await admin.patch(f"/api/v1/admin/tickets/{fp[0]['id']}", json={"status": "x"})
+    ).status_code == 422
+    closed = (await admin.get("/api/v1/admin/tickets", params={"status": "closed"})).json()
+    assert closed["total"] == 1 and closed["counts"]["closed"] == 1
+
+    note = (await admin.get("/api/v1/notifications")).json()["items"][0]
+    assert note["link"] == f"/admin#tickets/{fp[0]['id']}"
+
+    async with get_sessionmaker()() as s:
+        actions = (
+            (await s.execute(select(AuditLog.action).where(AuditLog.target_id == fp[0]["id"])))
+            .scalars()
+            .all()
+        )
+    assert sorted(actions) == ["admin.ticket_status", "admin.ticket_viewed"]
