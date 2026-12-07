@@ -21,5 +21,6 @@ services:
     ports: !reset []
   tunnel:
     image: cloudflare/cloudflared:2025.8.1
-    command: ["tunnel", "--no-autoupdate", "--url", "http://frontend:3000"]
+    # http2 runs over TCP 443: networks that drop QUIC (UDP 7844) would otherwise leave the tunnel at 530.
+    command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://frontend:3000"]
     restart: unless-stopped
