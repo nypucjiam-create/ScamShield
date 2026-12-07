@@ -46,6 +46,7 @@ from app.models import (
     UserRole,
 )
 from app.modules.admin.insights import filtered_users
+from app.modules.support import service as support
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 ACTIVE = ("active", "past_due")
@@ -543,8 +544,7 @@ async def audit_logs(
 
 
 # --------------------------------------------------------------------------- support tickets
-TICKET_STATUSES = ("open", "in_progress", "closed")
-TicketStatus = Literal["open", "in_progress", "closed"]
+TicketStatus = support.TicketStatus
 
 
 class TicketPatch(BaseModel):
@@ -559,9 +559,10 @@ def _ticket_out(t: SupportTicket, *, full: bool) -> dict[str, Any]:
         "status": t.status,
         "registered": t.user_id is not None,
         "created_at": t.created_at,
+        "updated_at": t.updated_at,
     }
     if full:
-        out |= {"email": t.email, "message": t.message}
+        out |= {"email": t.email, "message": t.message, "can_reply": t.user_id is not None}
     return out
 
 
@@ -600,7 +601,7 @@ async def list_tickets(
     return {
         "items": [_ticket_out(t, full=False) for t in rows],
         "total": total,
-        "counts": {s: int(counts.get(s, 0)) for s in TICKET_STATUSES},
+        "counts": {s: int(counts.get(s, 0)) for s in support.STATUSES},
         "page": page,
         "page_size": page_size,
     }
@@ -617,7 +618,7 @@ async def get_ticket(
         raise AppError(404, "not_found", "ticket not found")
     audit(db, "admin.ticket_viewed", principal=principal, target_type="support_ticket", target_id=t.id)
     await db.commit()
-    return _ticket_out(t, full=True)
+    return {**_ticket_out(t, full=True), "messages": await support.thread(db, t)}
 
 
 @router.patch("/tickets/{ticket_id}")
@@ -640,8 +641,46 @@ async def patch_ticket(
             meta={"from": t.status, "to": body.status},
         )
         t.status = body.status
+        t.updated_at = now_utc()
+        support.notify_sender(db, t, "ticket_status", status=body.status)
         await db.commit()
-    return _ticket_out(t, full=True)
+    return {**_ticket_out(t, full=True), "messages": await support.thread(db, t)}
+
+
+class TicketReply(BaseModel):
+    body: str = Field(min_length=1, max_length=support.MAX_BODY)
+
+
+@router.post("/tickets/{ticket_id}/messages", status_code=201)
+async def reply_ticket(
+    ticket_id: uuid.UUID,
+    body: TicketReply,
+    principal: Principal = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Reply in the thread. Only a ticket sent while signed in has someone to read it; others get email."""
+    assert principal.user is not None
+    t = await db.get(SupportTicket, ticket_id)
+    if t is None:
+        raise AppError(404, "not_found", "ticket not found")
+    if t.user_id is None:
+        raise AppError(409, "no_account", "The sender has no account: reply by email")
+    if t.status == "closed":
+        raise AppError(409, "ticket_closed", "This ticket is closed")
+    text_ = body.body.strip()
+    if not text_:
+        raise AppError(422, "empty_message", "Message is empty")
+    support.add_message(db, t, principal.user, "admin", text_)
+    meta: dict[str, Any] = {"chars": len(text_)}
+    if t.status == "open":  # the first answer takes the ticket into work
+        meta["status"] = {"from": "open", "to": "in_progress"}
+        t.status = "in_progress"
+    audit(
+        db, "admin.ticket_reply", principal=principal, target_type="support_ticket", target_id=t.id, meta=meta
+    )
+    support.notify_sender(db, t, "ticket_reply", status=t.status)
+    await db.commit()
+    return {**_ticket_out(t, full=True), "messages": await support.thread(db, t)}
 
 
 # --------------------------------------------------------------------------- indicators

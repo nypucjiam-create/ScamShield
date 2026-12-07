@@ -360,3 +360,60 @@ async def test_admin_reads_support_tickets_one_at_a_time_and_each_view_is_audite
             .all()
         )
     assert sorted(actions) == ["admin.ticket_status", "admin.ticket_viewed"]
+
+
+async def test_ticket_thread_between_sender_and_admin_with_status_notifications(make_client):
+    sender, other, admin, anon = make_client(), make_client(), make_client(), make_client()
+    await register(sender)
+    await register(other)
+    a = await register(admin)
+    await make_admin(a["id"])
+    first = "Your scan flagged my shop as phishing, it is a real store."
+    r = await sender.post(
+        "/api/v1/public/contact",
+        json={"name": "Ann", "email": "ann@example.com", "topic": "false_positive", "message": first},
+    )
+    assert r.status_code == 201
+    await anon.post(
+        "/api/v1/public/contact",
+        json={"name": "Bob", "email": "bob@example.com", "topic": "false_positive", "message": first},
+    )
+
+    mine = (await sender.get("/api/v1/support/tickets")).json()
+    assert mine["total"] == 1 and mine["items"][0]["status"] == "open"
+    tid = mine["items"][0]["id"]
+    assert (await other.get(f"/api/v1/support/tickets/{tid}")).status_code == 404  # not theirs
+    assert (await other.get("/api/v1/support/tickets")).json()["total"] == 0
+
+    # the admin sees the thread and answers; the answer takes the ticket into work
+    one = (await admin.get(f"/api/v1/admin/tickets/{tid}")).json()
+    assert one["can_reply"] is True and [m["body"] for m in one["messages"]] == [first]
+    r = await admin.post(f"/api/v1/admin/tickets/{tid}/messages", json={"body": "We are re-checking it."})
+    assert r.status_code == 201 and r.json()["status"] == "in_progress"
+    note = (await sender.get("/api/v1/notifications")).json()["items"][0]
+    assert note["title_key"] == "notifications.ticket_reply" and note["link"] == f"/app/support#{tid}"
+    assert "re-checking" not in json.dumps(note)  # notifications never carry the text
+
+    view = (await sender.get(f"/api/v1/support/tickets/{tid}")).json()
+    assert [m["author"] for m in view["messages"]] == ["user", "admin"]
+    r = await sender.post(f"/api/v1/support/tickets/{tid}/messages", json={"body": "Thanks!"})
+    assert r.status_code == 201 and len(r.json()["messages"]) == 3
+    keys = [n["title_key"] for n in (await admin.get("/api/v1/notifications")).json()["items"]]
+    assert "notifications.ticket_user_reply" in keys
+    assert (
+        await other.post(f"/api/v1/support/tickets/{tid}/messages", json={"body": "x"})
+    ).status_code == 404
+
+    # closing notifies the sender, who can no longer write
+    await admin.patch(f"/api/v1/admin/tickets/{tid}", json={"status": "closed"})
+    note = (await sender.get("/api/v1/notifications")).json()["items"][0]
+    assert note["title_key"] == "notifications.ticket_status" and note["params"]["status"] == "closed"
+    assert (await sender.get("/api/v1/support/tickets")).json()["items"][0]["status"] == "closed"
+    r = await sender.post(f"/api/v1/support/tickets/{tid}/messages", json={"body": "One more"})
+    assert r.status_code == 409
+
+    # a ticket sent without an account has nobody to read a reply: email only
+    anon_id = (await admin.get("/api/v1/admin/tickets", params={"status": "open"})).json()["items"][0]["id"]
+    assert (await admin.get(f"/api/v1/admin/tickets/{anon_id}")).json()["can_reply"] is False
+    r = await admin.post(f"/api/v1/admin/tickets/{anon_id}/messages", json={"body": "Hi"})
+    assert r.status_code == 409

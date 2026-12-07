@@ -5,15 +5,12 @@ import { Inbox, Mail } from "lucide-react";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useLoad } from "./app-pages";
+import { ReplyBox, STATUS_TONE as TONE, TICKET_STATUSES as STATUSES, TicketThread, type ThreadMessage, type TicketStatus as Status } from "./support-chat";
 import { Badge, cx, EmptyState, ErrorBox, LoadingBlock, Pager, Panel, Select } from "./ui";
 
-const STATUSES = ["open", "in_progress", "closed"] as const;
-type Status = (typeof STATUSES)[number];
 type TicketRow = { id: string; topic: string; name: string; status: Status; registered: boolean; created_at: string };
-type Ticket = TicketRow & { email: string; message: string };
+type Ticket = TicketRow & { email: string; message: string; can_reply: boolean; messages: ThreadMessage[] };
 type Page = { items: TicketRow[]; total: number; page: number; page_size: number; counts: Record<Status, number> };
-
-const TONE: Record<Status, "warn" | "accent" | "neutral"> = { open: "warn", in_progress: "accent", closed: "neutral" };
 
 /**
  * Support tickets from the contact form. The list shows who wrote and about what, never the text:
@@ -181,7 +178,21 @@ function TicketView({ id, onChanged, onClose }: { id: string; onChanged: () => v
           </a>
         </dd>
       </dl>
-      <p className="mt-5 whitespace-pre-wrap rounded-2xl bg-surface-2 p-4 leading-relaxed text-fg [overflow-wrap:anywhere]">{tk.message}</p>
+      <div className="mt-5">
+        <TicketThread messages={tk.messages} viewer="admin" />
+      </div>
+      {!tk.can_reply ? (
+        <p className="mt-4 rounded-2xl bg-surface-2 p-3 text-sm text-muted">{d.support.noAccount}</p>
+      ) : tk.status !== "closed" ? (
+        <ReplyBox
+          id={tk.id}
+          onSend={async (body) => {
+            await api(`/admin/tickets/${tk.id}/messages`, { method: "POST", body: { body }, personal: true });
+            await one.reload();
+            onChanged();
+          }}
+        />
+      ) : null}
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <label htmlFor="tk-status" className="text-sm text-muted">
           {d.common.status}

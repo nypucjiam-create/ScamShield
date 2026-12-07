@@ -10,6 +10,7 @@ import {
   FileText,
   Gauge,
   History,
+  Inbox,
   KeyRound,
   LifeBuoy,
   LogOut,
@@ -350,6 +351,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { p: "/app/assistant", l: d.nav.assistant, icon: MessagesSquare },
     { p: "/app/reports", l: d.nav.reports, icon: FileText },
     { p: "/app/notifications", l: d.nav.notifications, icon: Bell, badge: unread },
+    { p: "/app/support", l: d.nav.support, icon: Inbox },
   ];
   const biz: NavItem[] = [
     { p: "/app/business", l: d.nav.business, icon: Building2, exact: true },

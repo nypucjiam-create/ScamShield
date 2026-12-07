@@ -41,6 +41,7 @@ ROUTER_MODULES = [
     "app.modules.admin.insights",
     "app.modules.assistant.router",
     "app.modules.public.router",
+    "app.modules.support.router",
 ]
 
 

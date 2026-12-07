@@ -550,7 +550,7 @@ export function LegalPage({ kind }: { kind: "privacy" | "terms" }) {
 /* ------------------------------------------------------------------ contact */
 
 export function ContactPage() {
-  const { d, t, locale } = useI18n();
+  const { d, t, locale, href } = useI18n();
   const { me } = useSession();
   const params = useSearchParams();
   const [form, setForm] = useState(() => {
@@ -593,6 +593,13 @@ export function ContactPage() {
         {sent ? (
           <Notice tone="info" title={d.contact.sent}>
             {d.contact.sentText}
+            {me ? (
+              <span className="mt-2 block">
+                <Link href={href("/app/support")} className="font-medium text-accent underline-offset-4 hover:underline">
+                  {d.support.title}
+                </Link>
+              </span>
+            ) : null}
           </Notice>
         ) : (
           <form onSubmit={submit} className="space-y-5">

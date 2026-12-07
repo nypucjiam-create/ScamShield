@@ -651,6 +651,9 @@ export function NotificationsPage() {
     const tpl = lookup(d, `notifications.keys.${key}`) ?? lookup(d, n.title_key) ?? humanCode(key);
     const params = { ...n.params } as Record<string, string | number>;
     if (typeof params.scan_type === "string" && params.scan_type in d.scanTypes) params.scan_type = d.scanTypes[params.scan_type as ScanType].name;
+    if (n.title_key.endsWith(".ticket_status") && typeof params.status === "string" && params.status in d.admin.tickets.status) {
+      params.status = d.admin.tickets.status[params.status as keyof typeof d.admin.tickets.status];
+    }
     return fmt(tpl, params);
   }
 

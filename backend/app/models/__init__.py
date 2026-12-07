@@ -10,6 +10,7 @@ from app.models.misc import (
     Notification,
     SupportTicket,
     SystemSetting,
+    TicketMessage,
 )
 from app.models.orgs import ApiKey, Organization, OrganizationInvitation, OrganizationMember
 from app.models.scans import DetectedThreat, Report, Scan, ScanResult, ThreatIndicator
@@ -39,6 +40,7 @@ __all__ = [
     "SubscriptionPlan",
     "SupportTicket",
     "SystemSetting",
+    "TicketMessage",
     "ThreatIndicator",
     "UsageRecord",
     "User",
