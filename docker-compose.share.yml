@@ -1,5 +1,6 @@
 # Shows the site to a few people over a free Cloudflare quick tunnel. Started by scripts/share.ps1.
-# Its own project name, database and secrets: no demo accounts, and nothing is published on this computer's ports.
+# Its own project name and secrets, but the same database as the local site (scamshield-db-1), so an account
+# made on this computer also signs in from a phone. Nothing is published on this computer's ports.
 name: scamshield-share
 
 services:
@@ -16,6 +17,13 @@ services:
       WEBHOOK_SECRET_SANDBOX: ${WEBHOOK_SECRET_SANDBOX:?run scripts/share.ps1}
       # Cloudflare appends the visitor's address; Next passes the header through unchanged.
       TRUSTED_PROXY_HOPS: "1"
+      # The local stack's database; its password is the dev default unless the root .env sets POSTGRES_PASSWORD.
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-scamshield}:${MAIN_POSTGRES_PASSWORD:-scamshield-dev-password}@scamshield-db-1:5432/${POSTGRES_DB:-scamshield}
+      # The local backend already runs the periodic jobs against this database.
+      RUN_BACKGROUND_JOBS: "false"
+    depends_on: !override
+      redis: { condition: service_healthy }
+    networks: [default, local]
     ports: !reset []
   frontend:
     ports: !reset []
@@ -24,3 +32,8 @@ services:
     # http2 runs over TCP 443: networks that drop QUIC (UDP 7844) would otherwise leave the tunnel at 530.
     command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://frontend:3000"]
     restart: unless-stopped
+
+networks:
+  local:
+    name: scamshield_default
+    external: true

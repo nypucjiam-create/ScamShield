@@ -73,20 +73,33 @@ export function useSplitError(err: unknown): { field: string | null; email: stri
 
 /* ------------------------------------------------------------------ forgot / reset */
 
+const RESEND_SECONDS = 60;
+
 export function ForgotPage() {
-  const { d, href, locale } = useI18n();
-  const [email, setEmail] = useState("");
+  const { d, t, href, locale } = useI18n();
+  const params = useSearchParams();
+  const [email, setEmail] = useState(() => params.get("email") ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
-  const [sent, setSent] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [wait, setWait] = useState(0);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = window.setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [wait]);
+
+  async function send(e?: React.FormEvent) {
+    e?.preventDefault();
+    const to = email.trim();
+    if (!to || busy || wait > 0) return;
     setBusy(true);
     setErr(null);
     try {
-      await api("/auth/forgot-password", { method: "POST", body: { email, locale }, personal: true });
-      setSent(true);
+      await api("/auth/forgot-password", { method: "POST", body: { email: to, locale }, personal: true });
+      setSentTo(to);
+      setWait(RESEND_SECONDS);
     } catch (e2) {
       setErr(e2);
     } finally {
@@ -97,23 +110,51 @@ export function ForgotPage() {
   return (
     <AuthShell
       title={d.auth.forgotTitle}
-      text={d.auth.forgotText}
+      text={sentTo ? undefined : d.auth.forgotText}
       footer={
         <Link className="font-medium text-accent underline underline-offset-4" href={href("/login")}>
           {d.common.back}
         </Link>
       }
     >
-      {sent ? (
-        <Notice tone="info">{d.auth.linkSent}</Notice>
+      {sentTo ? (
+        <div className="space-y-4" aria-live="polite">
+          <Notice tone="info">{t(d.auth.linkSent, { email: sentTo })}</Notice>
+          <p className="text-sm text-muted">{d.auth.checkSpam}</p>
+          {err ? <ErrorBox error={err} /> : null}
+          <Button type="button" variant="secondary" size="lg" className="w-full" loading={busy} disabled={wait > 0} onClick={() => void send()}>
+            {wait > 0 ? t(d.auth.resendIn, { s: wait }) : d.auth.resend}
+          </Button>
+          <button
+            type="button"
+            className="mx-auto flex min-h-11 cursor-pointer items-center text-sm text-muted underline underline-offset-4 hover:text-fg"
+            onClick={() => {
+              setSentTo(null);
+              setErr(null);
+            }}
+          >
+            {d.auth.otherEmail}
+          </button>
+        </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={send} className="space-y-4">
           <Field label={d.common.email} htmlFor="f-email">
-            <Input id="f-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input
+              id="f-email"
+              type="email"
+              required
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </Field>
           {err ? <ErrorBox error={err} /> : null}
-          <Button type="submit" size="lg" loading={busy} className="w-full">
-            {d.auth.sendLink}
+          <Button type="submit" size="lg" loading={busy} disabled={wait > 0} className="w-full">
+            {wait > 0 ? t(d.auth.resendIn, { s: wait }) : d.auth.sendLink}
           </Button>
         </form>
       )}
@@ -126,17 +167,22 @@ export function ResetPage() {
   const params = useSearchParams();
   const token = params.get("token") ?? "";
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<unknown>(null);
   const [done, setDone] = useState(false);
   const split = useSplitError(err);
+  const { locale } = useI18n();
+  const mismatch = confirm.length > 0 && confirm !== password;
+  const badToken = err instanceof ApiError && err.code === "invalid_reset_token";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (password !== confirm) return;
     setBusy(true);
     setErr(null);
     try {
-      await api("/auth/reset-password", { method: "POST", body: { token, password }, personal: true });
+      await api("/auth/reset-password", { method: "POST", body: { token, password, locale }, personal: true });
       setDone(true);
     } catch (e2) {
       setErr(e2);
@@ -146,26 +192,31 @@ export function ResetPage() {
   }
 
   return (
-    <AuthShell title={d.auth.resetTitle}>
-      {!token ? (
+    <AuthShell title={d.auth.resetTitle} text={token && !done && !badToken ? d.auth.resetText : undefined}>
+      {!token || badToken ? (
         <div className="space-y-4">
-          <Notice tone="warn">{d.auth.resetMissing}</Notice>
-          <LinkButton href={href("/forgot-password")} variant="secondary">
-            {d.auth.sendLink}
+          {badToken ? <ErrorBox error={err} /> : <Notice tone="warn">{d.auth.resetMissing}</Notice>}
+          <LinkButton href={href("/forgot-password")} variant="secondary" className="w-full">
+            {d.auth.requestNew}
           </LinkButton>
         </div>
       ) : done ? (
-        <div className="space-y-4">
+        <div className="space-y-4" aria-live="polite">
           <Notice tone="info">{d.auth.resetDone}</Notice>
-          <LinkButton href={href("/login")}>{d.common.signIn}</LinkButton>
+          <LinkButton href={href("/login")} className="w-full">
+            {d.common.signIn}
+          </LinkButton>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <Field label={d.auth.newPassword} htmlFor="rs-pass" hint={d.auth.passwordHint} error={split.field}>
             <PasswordInput id="rs-pass" value={password} onChange={setPassword} autoComplete="new-password" invalid={!!split.field} />
           </Field>
+          <Field label={d.auth.confirmPassword} htmlFor="rs-pass2" error={mismatch ? d.auth.mismatch : null}>
+            <PasswordInput id="rs-pass2" value={confirm} onChange={setConfirm} autoComplete="new-password" invalid={mismatch} />
+          </Field>
           {split.form ? <ErrorBox error={split.form} /> : null}
-          <Button type="submit" size="lg" loading={busy} className="w-full">
+          <Button type="submit" size="lg" loading={busy} disabled={!password || password !== confirm} className="w-full">
             {d.auth.resetSubmit}
           </Button>
         </form>

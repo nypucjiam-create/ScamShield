@@ -17,12 +17,25 @@ if (-not (Test-Path $envFile)) {
     [IO.File]::WriteAllLines($envFile, [string[]]$lines)
 }
 
-$compose = @('compose', '--env-file', $envFile, '-f', (Join-Path $root 'docker-compose.yml'), '-f', (Join-Path $root 'docker-compose.share.yml'))
+# The root .env (gitignored) holds settings shared with the local site, e.g. the Gmail SMTP account for emails.
+$mainEnv = Join-Path $root '.env'
+$envFiles = @()
+if (Test-Path $mainEnv) {
+    $envFiles += @('--env-file', $mainEnv)
+    $pg = Select-String -Path $mainEnv -Pattern '^\s*POSTGRES_PASSWORD\s*=\s*(.+)$' | Select-Object -First 1
+    if ($pg) { $env:MAIN_POSTGRES_PASSWORD = $pg.Matches[0].Groups[1].Value.Trim() }
+}
+$envFiles += @('--env-file', $envFile)
+$compose = @('compose') + $envFiles + @('-f', (Join-Path $root 'docker-compose.yml'), '-f', (Join-Path $root 'docker-compose.share.yml'))
 
 if ($Stop) {
     & docker @compose stop
     exit $LASTEXITCODE
 }
+
+# Accounts live in the local site's database, so that stack's database must be up.
+& docker compose -f (Join-Path $root 'docker-compose.yml') up -d db
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # The tunnel goes first: links in invitations and emails need the address it gets.
 & docker @compose up -d --force-recreate --no-deps tunnel
@@ -42,6 +55,7 @@ if (-not $url) {
 
 $env:PUBLIC_BASE_URL = $url
 $env:CORS_ORIGINS = $url
-& docker @compose up -d --build db redis backend frontend
+& docker @compose up -d --build redis backend frontend
+& docker @compose stop db 2>$null | Out-Null   # the share stack's own database is no longer used
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Output "Open: $url/ru"

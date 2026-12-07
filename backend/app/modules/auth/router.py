@@ -25,6 +25,7 @@ from app.core.security import (
     verify_password_async,
 )
 from app.models import Organization, OrganizationMember, PasswordResetToken, Session, User
+from app.modules.auth.emails import password_changed_email, reset_email
 from app.modules.auth.schemas import ForgotIn, LoginIn, MeOut, OrgMembershipOut, RegisterIn, ResetIn, UserOut
 from app.modules.auth.service import (
     LOCK_MINUTES,
@@ -210,13 +211,8 @@ async def forgot_password(
             db, "auth.password_reset_requested", actor_user_id=user.id, target_type="user", target_id=user.id
         )
         await db.commit()
-        link = f"{get_settings().public_base_url}/{body.locale}/reset-password?token={raw}"
-        await send_email(
-            user.email,
-            "ScamShield KZ - password reset",
-            f"A password reset was requested for your account.\n\nOpen this link within {RESET_TTL_MINUTES} minutes:\n{link}\n\n"
-            "If you did not request this, ignore this email.",
-        )
+        link = f"{get_settings().public_base_url.rstrip('/')}/{body.locale}/reset-password?token={raw}"
+        await send_email(user.email, *reset_email(body.locale, link, RESET_TTL_MINUTES))
     # Same response whether or not the account exists (prevents account enumeration).
     return {"status": "accepted"}
 
@@ -245,6 +241,8 @@ async def reset_password(
     await revoke_all_sessions(db, user.id)
     audit(db, "auth.password_reset", actor_user_id=user.id, target_type="user", target_id=user.id)
     await db.commit()
+    # Tells the owner if someone else got into the mailbox and reset the password.
+    await send_email(user.email, *password_changed_email(body.locale))
     return {"status": "ok"}
 
 

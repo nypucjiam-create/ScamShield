@@ -20,6 +20,11 @@ x-backend-env: &backend-env
   LLM_API_KEY: ${LLM_API_KEY:-}
   PAYMENTS_PROVIDER: sandbox
   EMAIL_MODE: ${EMAIL_MODE:-outbox}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  EMAIL_FROM: ${EMAIL_FROM:-no-reply@scamshield.local}
   TRUST_FORWARDED_FOR: "true"
 
 services:

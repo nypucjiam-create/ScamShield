@@ -150,11 +150,19 @@ async def test_password_reset_flow(client):
     msg = email_lib.message_from_bytes(new[0].read_bytes(), policy=policy.default)
     content = msg.get_body().get_content()
     token = re.search(r"token=([A-Za-z0-9_\-]+)", content).group(1)
-    assert "/kk/reset-password" in content
+    assert "/kk/reset-password" in content and "қалпына келтіру" in msg["Subject"]
     r = await client.post(
-        "/api/v1/auth/reset-password", json={"token": token, "password": "New-strong-pass-77"}
+        "/api/v1/auth/reset-password", json={"token": token, "password": "New-strong-pass-77", "locale": "ru"}
     )
     assert r.status_code == 200
+    notice = sorted(set(outbox.glob("*.eml")) - before - set(new))
+    assert len(notice) == 1  # the owner hears that the password changed
+    changed = email_lib.message_from_bytes(notice[0].read_bytes(), policy=policy.default)
+    assert (
+        changed["Subject"] == "ScamShield KZ: пароль изменён"
+        and "token" not in changed.get_body().get_content()
+    )
+    notice[0].unlink()
     # Sessions revoked and token single-use.
     assert (await client.get("/api/v1/auth/me")).status_code == 401
     r = await client.post(
@@ -164,6 +172,44 @@ async def test_password_reset_flow(client):
     r = await client.post("/api/v1/auth/login", json={"email": email, "password": "New-strong-pass-77"})
     assert r.status_code == 200
     new[0].unlink()
+
+
+def test_smtp_mode_sends_from_the_gmail_account(monkeypatch):
+    from app.core import email as email_mod
+    from app.core.config import get_settings
+
+    sent: dict = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            sent["server"] = (host, port)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def starttls(self):
+            sent["tls"] = True
+
+        def login(self, user, password):
+            sent["login"] = (user, password)
+
+        def send_message(self, msg):
+            sent["from"], sent["to"] = msg["From"], msg["To"]
+
+    s = get_settings()
+    monkeypatch.setattr(s, "email_mode", "smtp")
+    monkeypatch.setattr(s, "smtp_host", "smtp.gmail.com")
+    monkeypatch.setattr(s, "smtp_port", 587)
+    monkeypatch.setattr(s, "smtp_user", "team@example.com")
+    monkeypatch.setattr(s, "smtp_password", "abcd efgh ijkl mnop")
+    monkeypatch.setattr(email_mod.smtplib, "SMTP", FakeSMTP)
+    email_mod._send_sync(email_mod._build("user@example.com", "Subject", "Body"))
+    assert sent["server"] == ("smtp.gmail.com", 587) and sent["tls"]
+    assert sent["login"] == ("team@example.com", "abcdefghijklmnop")
+    assert sent["from"] == "ScamShield KZ <team@example.com>" and sent["to"] == "user@example.com"
 
 
 async def test_sessions_list_and_revoke(client):
