@@ -29,7 +29,7 @@ SOFFICE = r"C:/Program Files/LibreOffice/program/soffice.exe"
 
 FONT = "Times New Roman"
 BODY = 14
-TABLE_SIZE = 12
+TABLE_SIZE = 14
 J, C, L, R = WD_ALIGN_PARAGRAPH.JUSTIFY, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT
 
 
@@ -206,10 +206,55 @@ def fig(doc, ctx, file, cap, intro=None, after=None, width=16.0):
     return n
 
 
+_FONTS = {}
+
+
+def _word_cm(word, bold, size):
+    """Сөздің Times New Roman-дағы ені, см."""
+    from PIL import ImageFont
+
+    key = (bold, size)
+    if key not in _FONTS:
+        _FONTS[key] = ImageFont.truetype("C:/Windows/Fonts/" + ("timesbd.ttf" if bold else "times.ttf"), size * 20)
+    return _FONTS[key].getlength(word) / 20 / 72 * 2.54
+
+
+def fit_widths(widths, headers, rows, size, first_bold, total):
+    """Ең ұзын сөз бағанға сыйсын: тар бағандарды кеңейтіп, кеңдерінен алады."""
+    pad = 0.45
+    need = []
+    for j in range(len(widths)):
+        cells = [(headers[j], True)] + [(str(r[j]), first_bold and j == 0) for r in rows if j < len(r)]
+        m = 0.0
+        for text, b in cells:
+            for w in re.sub(r"[*~]", "", text).split(" "):
+                m = max(m, _word_cm(w, b, size))
+        need.append(min(m + pad, total * 0.6))
+    w = list(widths)
+    for _ in range(20):
+        short = [j for j in range(len(w)) if w[j] < need[j] - 1e-6]
+        if not short:
+            break
+        deficit = sum(need[j] - w[j] for j in short)
+        for j in short:
+            w[j] = need[j]
+        donors = [j for j in range(len(w)) if w[j] > need[j] + 1e-6]
+        slack = sum(w[j] - need[j] for j in donors)
+        if slack <= 0:
+            break
+        take = min(deficit, slack)
+        for j in donors:
+            w[j] -= take * (w[j] - need[j]) / slack
+    k = total / sum(w)
+    return [x * k for x in w]
+
+
 def tab(doc, ctx, headers, rows, cap, intro=None, widths=None, size=TABLE_SIZE, after=None, first_bold=False):
     ctx.tab += 1
     n = ctx.tab
-    size = TABLE_SIZE if len(headers) <= 4 else 11
+    size = TABLE_SIZE
+    nb = lambda v: re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "\u00a0", str(v))
+    rows = [[nb(v) for v in r] for r in rows]
     if intro:
         para(doc, intro.replace("{T}", str(n)), keep=True)
     blank(doc, keep=True)
@@ -240,7 +285,8 @@ def tab(doc, ctx, headers, rows, cap, intro=None, widths=None, size=TABLE_SIZE, 
     if not widths:
         widths = [total / len(headers)] * len(headers)
     k = total / sum(widths)
-    set_widths(t, [w * k for w in widths])
+    widths = fit_widths([w * k for w in widths], headers, rows, size, first_bold, total)
+    set_widths(t, widths)
     blank(doc)
     if after:
         para(doc, after.replace("{T}", str(n)))
@@ -332,11 +378,11 @@ def title_page(doc):
     line("үш тілді веб-сервис", True)
 
     line("Орындағандар:", align=R, before=110, after=2)
-    for name, role in (("Ашимов Альфараби", "жоба жетекшісі (PM)"),
-                       ("Аймагамбетова Нурай", "фронтенд-әзірлеуші"),
-                       ("Жуматаев Нурислам", "бэкенд-әзірлеуші")):
+    for name, role, grade in (("Ашимов Альфараби", "жоба жетекшісі (PM)", 70),
+                              ("Аймагамбетова Нурай", "фронтенд-әзірлеуші", 75),
+                              ("Жуматаев Нурислам", "бэкенд-әзірлеуші", 90)):
         line(f"**{name}** — {role}", align=R)
-        line("Бағасы: ____________", align=R, after=6, size=12)
+        line(f"Бағасы: **{grade}**", align=R, after=6)
     line("Тобы: **АЖ-45**", align=R, before=4)
     line("Тексерген: **Байбулова М.Г.**", align=R)
     line("Қорғау күні: 16.12.2026", align=R)
