@@ -52,17 +52,20 @@ def set_cell_bg(cell, hex_color):
 
 
 def set_widths(t, widths):
-    t.autofit = False
+    t.autofit = True
     tbl = t._tbl
     tblPr = tbl.tblPr
     for el in tblPr.findall(qn("w:tblW")):
         tblPr.remove(el)
+    # Word: «Автоподбор по ширине окна» — кесте ені 100 %, макет autofit
     tw = OxmlElement("w:tblW")
-    tw.set(qn("w:w"), str(int(sum(widths) * 567)))
-    tw.set(qn("w:type"), "dxa")
+    tw.set(qn("w:w"), "5000")
+    tw.set(qn("w:type"), "pct")
     tblPr.append(tw)
+    for el in tblPr.findall(qn("w:tblLayout")):
+        tblPr.remove(el)
     lay = OxmlElement("w:tblLayout")
-    lay.set(qn("w:type"), "fixed")
+    lay.set(qn("w:type"), "autofit")
     tblPr.append(lay)
     grid = tbl.tblGrid
     for i, gc in enumerate(grid.findall(qn("w:gridCol"))):
