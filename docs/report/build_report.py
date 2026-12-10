@@ -250,46 +250,41 @@ def setup(doc):
 
 # ---------------------------------------------------------------- титул
 def title_page(doc):
-    def line(text, size=14, bold=False, after=4, align=C, before=0):
+    """Университеттің СӨЖ титул парағы үлгісі бойынша (Times New Roman 14)."""
+    def line(text, bold=False, align=C, before=0, after=0, size=14):
         p = doc.add_paragraph()
-        p.paragraph_format.alignment = align
-        p.paragraph_format.space_after = Pt(after)
-        p.paragraph_format.space_before = Pt(before)
+        pf = p.paragraph_format
+        pf.alignment = align
+        pf.space_before = Pt(before)
+        pf.space_after = Pt(after)
+        pf.line_spacing = 1.0
+        pf.first_line_indent = Cm(0)
         runs(p, text, size=size, bold=bold)
         return p
 
-    line("Қазақстан Республикасы Ғылым және жоғары білім министрлігі", 13)
-    line("Л.Н. Гумилев атындағы Еуразия ұлттық университеті", 14, True)
-    line("«6B06103 – Ақпараттық жүйелер» білім беру бағдарламасы", 13)
-    line("«IT-жобаларды басқару» пәні", 13, after=50)
-    line("ҚОРЫТЫНДЫ ЖОБА ЕСЕБІ", 15, True, after=10)
-    line("ScamShield KZ", 30, True, after=8)
-    line("Сілтемелерді, хабарламаларды, QR-кодтарды, хаттарды, хабарландыруларды және сайттарды "
-         "алаяқтық белгілеріне тексеретін үш тілді веб-сервис: жобаны идеядан жұмыс істейтін "
-         "өнімге дейін қалай жүргіздік", 13.5, after=40)
+    line("ҚАЗАҚСТАН РЕСПУБЛИКАСЫ ҒЫЛЫМ ЖӘНЕ ЖОҒАРЫ БІЛІМ МИНИСТРЛІГІ", True)
+    line("Л.Н. Гумилев атындағы Еуразия ұлттық университеті", True)
+    line("Ақпараттық технологиялар факультеті")
+    line("Ақпараттық жүйелер кафедрасы")
 
-    line("Орындаған 4-курс студенттері, АЖ-45 тобы:", 13, True, align=L, after=6)
-    t = doc.add_table(rows=4, cols=2)
-    t.style = "Table Grid"
-    t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    data = [("Студенттің аты-жөні және жобадағы рөлі", "Бағасы"),
-            ("Ашимов Альфараби — жоба жетекшісі (Project Manager)", ""),
-            ("Аймагамбетова Нурай — фронтенд-әзірлеуші, талдаушы, тестілеуші", ""),
-            ("Жуматаев Нурислам — бэкенд-әзірлеуші (ML, DevOps)", "")]
-    for i, (a, b) in enumerate(data):
-        for j, v in enumerate((a, b)):
-            c = t.rows[i].cells[j]
-            c.text = ""
-            runs(c.paragraphs[0], v, size=12.5, bold=(i == 0))
-            c.paragraphs[0].paragraph_format.space_after = Pt(8)
-            c.paragraphs[0].paragraph_format.space_before = Pt(8)
-            if i == 0:
-                set_cell_bg(c, "DCE6F0")
-    set_widths(t, [12.5, 4.5])
-    line("", after=16)
-    line("Тексерген: Байбулова М.Г.", 13, align=L, after=4)
-    line("Қорғау күні: 16.12.2026", 13, align=L, after=4)
-    line("Астана, 2026", 14, True, before=40)
+    line("ҚОРЫТЫНДЫ ЖОБА ЕСЕБІ", True, before=150)
+    line("Пән: IT-жобаларды басқару", True, before=14)
+    line("Тақырыбы:", True, before=14)
+    line("ScamShield KZ — алаяқтық белгілерін тексеретін", True)
+    line("үш тілді веб-сервис", True)
+
+    R = WD_ALIGN_PARAGRAPH.RIGHT
+    line("Орындағандар:", align=R, before=110, after=2)
+    for name, role in (("Ашимов Альфараби", "жоба жетекшісі (PM)"),
+                       ("Аймагамбетова Нурай", "фронтенд-әзірлеуші"),
+                       ("Жуматаев Нурислам", "бэкенд-әзірлеуші")):
+        line(f"**{name}** — {role}", align=R)
+        line("Бағасы: ____________", align=R, after=6, size=12)
+    line("Тобы: **АЖ-45**", align=R, before=4)
+    line("Тексерген: **Байбулова М.Г.**", align=R)
+    line("Қорғау күні: 16.12.2026", align=R)
+
+    line("Астана, 2026 жыл", before=70)
 
 
 # ---------------------------------------------------------------- мазмұны
