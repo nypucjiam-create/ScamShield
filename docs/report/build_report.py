@@ -27,8 +27,9 @@ OUT = HERE / "ScamShield-KZ-жоба-есебі.docx"
 SOFFICE = r"C:/Program Files/LibreOffice/program/soffice.exe"
 
 FONT = "Times New Roman"
-BODY = 13
-J, C, L = WD_ALIGN_PARAGRAPH.JUSTIFY, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT
+BODY = 14
+TABLE_SIZE = 12
+J, C, L, R = WD_ALIGN_PARAGRAPH.JUSTIFY, WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT
 
 
 class Ctx:
@@ -92,33 +93,75 @@ def runs(p, text, size=None, bold=False, italic=False, color=None):
     return p
 
 
-def para(doc, text="", align=J, indent=True, size=None, bold=False, italic=False, after=6, before=0, keep=False):
+def _last_is_blank(doc):
+    body = doc.element.body
+    kids = [k for k in body.iterchildren() if k.tag != qn("w:sectPr")]
+    if not kids:
+        return True
+    last = kids[-1]
+    if last.tag != qn("w:p"):
+        return False
+    has_text = "".join(t.text or "" for t in last.iter(qn("w:t"))).strip()
+    has_pic = next(last.iter(qn("w:drawing")), None) is not None
+    has_break = next(last.iter(qn("w:br")), None) is not None
+    return not has_text and not has_pic and not has_break
+
+
+def blank(doc, keep=False):
+    """МЕМСТ: элементтер арасындағы бір бос жол (қайталанбайды)."""
+    if _last_is_blank(doc):
+        return None
+    p = doc.add_paragraph()
+    pf = p.paragraph_format
+    pf.space_before = pf.space_after = Pt(0)
+    pf.line_spacing = 1.0
+    pf.first_line_indent = None
+    pf.keep_with_next = keep
+    return p
+
+
+def _plain(pf):
+    pf.space_before = pf.space_after = Pt(0)
+    pf.line_spacing = 1.0
+
+
+def para(doc, text="", align=J, indent=True, size=None, bold=False, italic=False, after=0, before=0, keep=False):
     p = doc.add_paragraph()
     pf = p.paragraph_format
     pf.alignment = align
-    pf.first_line_indent = Cm(1.0) if indent else None
-    pf.space_after = Pt(after)
-    pf.space_before = Pt(before)
-    pf.line_spacing = 1.15
+    pf.first_line_indent = Cm(1.25) if indent else Cm(0)
+    _plain(pf)
     if keep:
         pf.keep_with_next = True
     runs(p, text, size=size, bold=bold, italic=italic)
     return p
 
 
+def _heading(doc, style, text):
+    p = doc.add_paragraph(style=style)
+    pf = p.paragraph_format
+    pf.alignment = C
+    pf.first_line_indent = Cm(0)
+    _plain(pf)
+    pf.keep_with_next = True
+    runs(p, text, size=BODY, bold=True)
+    return p
+
+
 def H1(doc, ctx, text, page_break=True):
-    p = doc.add_paragraph(style="Heading 1")
+    p = _heading(doc, "Heading 1", text)
     if page_break:
         p.paragraph_format.page_break_before = True
-    runs(p, text, size=16, bold=True, color="1E3A5F")
     ctx.headings.append((1, text))
+    blank(doc, keep=True)
     return p
 
 
 def H2(doc, ctx, text):
-    p = doc.add_paragraph(style="Heading 2")
-    runs(p, text, size=13.5, bold=True, color="1E3A5F")
+    blank(doc)
+    p = _heading(doc, "Heading 2", text)
     ctx.headings.append((2, text))
+    blank(doc, keep=True)
     return p
 
 
@@ -126,19 +169,19 @@ def bullets(doc, items, size=None):
     for it in items:
         p = doc.add_paragraph(style="List Bullet")
         p.paragraph_format.alignment = J
-        p.paragraph_format.space_after = Pt(3)
-        p.paragraph_format.line_spacing = 1.15
+        _plain(p.paragraph_format)
         runs(p, it, size=size)
 
 
-def caption(doc, text, before=2, after=10, keep=False, align=C):
+def caption(doc, text, keep=False, align=C, **_):
     p = doc.add_paragraph(style="Caption")
-    p.paragraph_format.alignment = align
-    p.paragraph_format.space_before = Pt(before)
-    p.paragraph_format.space_after = Pt(after)
+    pf = p.paragraph_format
+    pf.alignment = align
+    pf.first_line_indent = Cm(0)
+    _plain(pf)
     if keep:
-        p.paragraph_format.keep_with_next = True
-    runs(p, text, size=11, color="1E3A5F", bold=True)
+        pf.keep_with_next = True
+    runs(p, text, size=BODY)
     return p
 
 
@@ -147,24 +190,29 @@ def fig(doc, ctx, file, cap, intro=None, after=None, width=16.0):
     n = ctx.fig
     if intro:
         para(doc, intro.replace("{F}", str(n)), keep=True)
+    blank(doc, keep=True)
     p = doc.add_paragraph()
     p.paragraph_format.alignment = C
+    p.paragraph_format.first_line_indent = Cm(0)
+    _plain(p.paragraph_format)
     p.paragraph_format.keep_with_next = True
-    p.paragraph_format.space_after = Pt(0)
     path = Path(file) if Path(file).is_absolute() else FIG / file
-    p.add_run().add_picture(str(path), width=Cm(width))
-    caption(doc, f"Сурет {n} — {cap}")
+    p.add_run().add_picture(str(path), width=Cm(min(width, 16.0)))
+    caption(doc, f"Сурет {n} – {cap}")
+    blank(doc)
     if after:
         para(doc, after.replace("{F}", str(n)))
     return n
 
 
-def tab(doc, ctx, headers, rows, cap, intro=None, widths=None, size=10.5, after=None, first_bold=False):
+def tab(doc, ctx, headers, rows, cap, intro=None, widths=None, size=TABLE_SIZE, after=None, first_bold=False):
     ctx.tab += 1
     n = ctx.tab
+    size = TABLE_SIZE if len(headers) <= 4 else 11
     if intro:
         para(doc, intro.replace("{T}", str(n)), keep=True)
-    caption(doc, f"Кесте {n} — {cap}", before=4, after=3, keep=True, align=L)
+    blank(doc, keep=True)
+    caption(doc, f"Кесте {n} – {cap}", keep=True, align=R)
     t = doc.add_table(rows=1, cols=len(headers))
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -172,7 +220,6 @@ def tab(doc, ctx, headers, rows, cap, intro=None, widths=None, size=10.5, after=
         c = t.rows[0].cells[i]
         c.text = ""
         runs(c.paragraphs[0], h, size=size, bold=True)
-        set_cell_bg(c, "DCE6F0")
     trPr = t.rows[0]._tr.get_or_add_trPr()
     th = OxmlElement("w:tblHeader")
     th.set(qn("w:val"), "true")
@@ -185,15 +232,15 @@ def tab(doc, ctx, headers, rows, cap, intro=None, widths=None, size=10.5, after=
     for row in t.rows:
         for c in row.cells:
             for pp in c.paragraphs:
-                pp.paragraph_format.space_after = Pt(1)
-                pp.paragraph_format.line_spacing = 1.0
-                pp.paragraph_format.first_line_indent = None
+                _plain(pp.paragraph_format)
+                pp.paragraph_format.first_line_indent = Cm(0)
                 pp.paragraph_format.alignment = L
+    total = 16.5
     if not widths:
-        widths = [17.0 / len(headers)] * len(headers)
-    set_widths(t, widths)
-    sp = doc.add_paragraph()
-    sp.paragraph_format.space_after = Pt(2)
+        widths = [total / len(headers)] * len(headers)
+    k = total / sum(widths)
+    set_widths(t, [w * k for w in widths])
+    blank(doc)
     if after:
         para(doc, after.replace("{T}", str(n)))
     return n
@@ -219,7 +266,7 @@ def add_page_number(section):
 def setup(doc):
     s = doc.sections[0]
     s.page_height, s.page_width = Cm(29.7), Cm(21.0)
-    s.left_margin, s.right_margin = Cm(2.5), Cm(1.5)
+    s.left_margin, s.right_margin = Cm(3.0), Cm(1.5)
     s.top_margin, s.bottom_margin = Cm(2.0), Cm(2.0)
     s.different_first_page_header_footer = True
     add_page_number(s)
@@ -227,12 +274,17 @@ def setup(doc):
     st.font.name = FONT
     st.font.size = Pt(BODY)
     st.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), FONT)
-    for name, size, before, after in (("Heading 1", 16, 0, 10), ("Heading 2", 13.5, 10, 6)):
+    st.paragraph_format.line_spacing = 1.0
+    st.paragraph_format.space_after = Pt(0)
+    st.paragraph_format.space_before = Pt(0)
+    for name, size, before, after in (("Heading 1", BODY, 0, 0), ("Heading 2", BODY, 0, 0)):
         h = doc.styles[name]
         h.font.name = FONT
         h.font.size = Pt(size)
         h.font.bold = True
-        h.font.color.rgb = RGBColor(0x1E, 0x3A, 0x5F)
+        h.font.color.rgb = RGBColor(0, 0, 0)
+        h.font.italic = False
+        h.paragraph_format.alignment = C
         rf = h.element.get_or_add_rPr().get_or_add_rFonts()
         for a in ("w:eastAsia", "w:ascii", "w:hAnsi", "w:cs"):
             rf.set(qn(a), FONT)
@@ -242,7 +294,12 @@ def setup(doc):
         h.paragraph_format.space_before = Pt(before)
         h.paragraph_format.space_after = Pt(after)
         h.paragraph_format.keep_with_next = True
-    doc.styles["Caption"].font.name = FONT
+    cap = doc.styles["Caption"]
+    cap.font.name = FONT
+    cap.font.size = Pt(BODY)
+    cap.font.bold = False
+    cap.font.italic = False
+    cap.font.color.rgb = RGBColor(0, 0, 0)
     lb = doc.styles["List Bullet"]
     lb.font.name = FONT
     lb.font.size = Pt(BODY)
@@ -273,7 +330,6 @@ def title_page(doc):
     line("ScamShield KZ — алаяқтық белгілерін тексеретін", True)
     line("үш тілді веб-сервис", True)
 
-    R = WD_ALIGN_PARAGRAPH.RIGHT
     line("Орындағандар:", align=R, before=110, after=2)
     for name, role in (("Ашимов Альфараби", "жоба жетекшісі (PM)"),
                        ("Аймагамбетова Нурай", "фронтенд-әзірлеуші"),
@@ -293,7 +349,7 @@ def toc_page(doc, ctx):
     p = doc.add_paragraph()
     p.paragraph_format.alignment = C
     p.paragraph_format.space_after = Pt(12)
-    runs(p, "МАЗМҰНЫ", size=15, bold=True, color="1E3A5F")
+    runs(p, "МАЗМҰНЫ", size=BODY, bold=True)
     for lvl, text, page in ctx.toc:
         q = doc.add_paragraph()
         pf = q.paragraph_format
@@ -301,8 +357,8 @@ def toc_page(doc, ctx):
         pf.space_before = Pt(0 if lvl == 2 else 3)
         pf.line_spacing = 1.0
         pf.left_indent = Cm(0 if lvl == 1 else 0.8)
-        pf.tab_stops.add_tab_stop(Cm(16.9), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
-        runs(q, f"{text}\t{page}", size=12 if lvl == 1 else 11.5, bold=(lvl == 1))
+        pf.tab_stops.add_tab_stop(Cm(16.5), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+        runs(q, f"{text}\t{page}", size=BODY, bold=(lvl == 1))
 
 
 # ================================================================ МАЗМҰН
