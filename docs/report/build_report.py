@@ -1311,7 +1311,7 @@ def find_pages(pdf: Path, headings):
     return res
 
 
-DOC_DATE = datetime(2026, 12, 10, 10, 0)
+DOC_DATE = datetime(2026, 12, 10, 15, 45)
 DOC_AUTHOR = "Нурислам Жуматаев"
 DOC_TITLE = "ScamShield KZ — қорытынды жоба есебі"
 
