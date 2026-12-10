@@ -137,10 +137,10 @@ def para(doc, text="", align=J, indent=True, size=None, bold=False, italic=False
     return p
 
 
-def _heading(doc, style, text):
+def _heading(doc, style, text, align=C):
     p = doc.add_paragraph(style=style)
     pf = p.paragraph_format
-    pf.alignment = C
+    pf.alignment = align
     pf.first_line_indent = Cm(0)
     _plain(pf)
     pf.keep_with_next = True
@@ -159,7 +159,7 @@ def H1(doc, ctx, text, page_break=True):
 
 def H2(doc, ctx, text):
     blank(doc)
-    p = _heading(doc, "Heading 2", text)
+    p = _heading(doc, "Heading 2", text, align=L)
     ctx.headings.append((2, text))
     blank(doc, keep=True)
     return p
