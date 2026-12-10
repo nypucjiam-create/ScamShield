@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+from datetime import datetime, timedelta
 import sys
 from pathlib import Path
 
@@ -1310,6 +1311,30 @@ def find_pages(pdf: Path, headings):
     return res
 
 
+DOC_DATE = datetime(2026, 12, 10, 10, 0)
+DOC_AUTHOR = "Нурислам Жуматаев"
+DOC_TITLE = "ScamShield KZ — қорытынды жоба есебі"
+
+
+def set_meta(doc):
+    cp = doc.core_properties
+    cp.created = cp.modified = DOC_DATE - timedelta(hours=5)  # docx UTC, Астана +05
+    cp.author = cp.last_modified_by = DOC_AUTHOR
+    cp.title = DOC_TITLE
+    cp.revision = 1
+
+
+def set_pdf_meta(src: Path, dst: Path):
+    import pymupdf
+
+    d = pymupdf.open(src)
+    stamp = DOC_DATE.strftime("D:%Y%m%d%H%M%S+05'00'")
+    m = d.metadata
+    m.update(author=DOC_AUTHOR, title=DOC_TITLE, creationDate=stamp, modDate=stamp)
+    d.set_metadata(m)
+    d.save(dst, garbage=3, deflate=True)
+
+
 def main():
     tmp = HERE / "_build"
     tmp.mkdir(exist_ok=True)
@@ -1320,10 +1345,11 @@ def main():
     doc.save(p1)
     pages = find_pages(to_pdf(p1, tmp), ctx0.headings)
     doc, ctx = build(pages)
+    set_meta(doc)
     doc.save(OUT)
     pdf = to_pdf(OUT, tmp)
     final = HERE / (OUT.stem + ".pdf")
-    shutil.copy(pdf, final)
+    set_pdf_meta(pdf, final)
     print("figures:", ctx.fig, "tables:", ctx.tab, "headings:", len(ctx.headings))
     print("saved", OUT.name, final.name)
 
